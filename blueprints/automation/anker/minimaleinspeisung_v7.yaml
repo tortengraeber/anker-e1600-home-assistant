@@ -1,0 +1,354 @@
+blueprint:
+  name: "Anker E1600 Minimal-Einspeisung + Smartmeter (Shelly Pro 3EM) mit 2 Zeitfenstern v7"
+  description: >
+    Regelung der Einspeisung mit zwei konfigurierbaren Zeitfenstern (mitternachtsicher).<br>
+    Die Regelung erfolgt nur bei eingeschalteter Leistungsabgabe.<br>
+    Nach dem Einschalten wird 10 Sekunden gewartet, damit der Startwert
+    des Leistungsabgabe-Blueprints übernommen werden kann.<br>
+    Danach übernimmt die normale Smartmeter-Regelung.
+  domain: automation
+  source_url: https://github.com/tortengraeber/anker-e1600-home-assistant/blob/main/blueprints/automation/anker/minimaleinspeisung_v7.yaml
+  homeassistant:
+    min_version: "2024.10.0"
+
+  input:
+
+    shelly_power_sensor:
+      name: Smartmeter Leistung (W)
+      description: >
+        Sensor der aktuellen Netzleistung.
+        Positiv = Netzbezug, negativ = Einspeisung.
+      selector:
+        entity:
+          filter:
+            domain: sensor
+            device_class: power
+
+    switch_device:
+      name: Schalter für Leistungsabgabe
+      description: >
+        Der gleiche Switch, der im Leistungsabgabe-Blueprint verwendet wird.
+      selector:
+        entity:
+          filter:
+            domain: switch
+
+    anker_number_entity:
+      name: Anker Einspeisevorgabe
+      description: Number-Entity zur Steuerung der Anker Solarbank Ausgangsleistung.
+      selector:
+        entity:
+          filter:
+            domain: number
+
+
+    # ==================================================
+    # FENSTER 1
+    # ==================================================
+
+    zielwert_input_1:
+      name: Zielwert Netzbezug Fenster 1
+      description: Gewünschter Netzbezug in Watt.
+      selector:
+        entity:
+          filter:
+            domain: input_number
+
+    min_power_input_1:
+      name: Minimalleistung Fenster 1
+      description: Minimale Ausgangsleistung der Solarbank.
+      selector:
+        entity:
+          filter:
+            domain: input_number
+
+    max_power_input_1:
+      name: Maximalleistung Fenster 1
+      description: Maximale Ausgangsleistung der Solarbank.
+      selector:
+        entity:
+          filter:
+            domain: input_number
+
+    start_time_input_1:
+      name: Startzeit Fenster 1
+      description: Beginn des ersten Zeitfensters.
+      selector:
+        entity:
+          filter:
+            domain: input_datetime
+
+    end_time_input_1:
+      name: Endzeit Fenster 1
+      description: Ende des ersten Zeitfensters.
+      selector:
+        entity:
+          filter:
+            domain: input_datetime
+
+
+    # ==================================================
+    # FENSTER 2
+    # ==================================================
+
+    zielwert_input_2:
+      name: Zielwert Netzbezug Fenster 2
+      description: Gewünschter Netzbezug in Watt.
+      selector:
+        entity:
+          filter:
+            domain: input_number
+
+    min_power_input_2:
+      name: Minimalleistung Fenster 2
+      description: Minimale Ausgangsleistung der Solarbank.
+      selector:
+        entity:
+          filter:
+            domain: input_number
+
+    max_power_input_2:
+      name: Maximalleistung Fenster 2
+      description: Maximale Ausgangsleistung der Solarbank.
+      selector:
+        entity:
+          filter:
+            domain: input_number
+
+    start_time_input_2:
+      name: Startzeit Fenster 2
+      description: Beginn des zweiten Zeitfensters.
+      selector:
+        entity:
+          filter:
+            domain: input_datetime
+
+    end_time_input_2:
+      name: Endzeit Fenster 2
+      description: Ende des zweiten Zeitfensters.
+      selector:
+        entity:
+          filter:
+            domain: input_datetime
+
+
+    # ==================================================
+    # AUSSERHALB DER ZEITFENSTER
+    # ==================================================
+
+    outside_power_input:
+      name: Leistung außerhalb aller Zeitfenster
+      description: >
+        Feste Ausgangsleistung, wenn kein Zeitfenster aktiv ist.
+      selector:
+        entity:
+          filter:
+            domain: input_number
+
+
+    # ==================================================
+    # REGELUNG
+    # ==================================================
+
+    step_size:
+      name: Schrittweite (W)
+      description: >
+        Größe der Leistungsanpassungen pro Regeldurchlauf.
+      default: 50
+      selector:
+        number:
+          min: 10
+          max: 200
+          step: 10
+
+    hysteresis:
+      name: Hysterese (W)
+      description: >
+        Toleranzbereich um den Zielwert zur Vermeidung von Pendeln.
+      default: 20
+      selector:
+        number:
+          min: 5
+          max: 100
+          step: 5
+
+
+mode: single
+
+
+triggers:
+
+  # Normale Regelung jede Minute
+  - trigger: time_pattern
+    minutes: "/1"
+    id: periodic_check
+
+  # Leistungsabgabe wurde eingeschaltet
+  - trigger: state
+    entity_id: !input switch_device
+    from: "off"
+    to: "on"
+    id: power_output_on
+
+
+actions:
+
+  # ==================================================
+  # 10 SEKUNDEN ÜBERGABEPAUSE BEIM EINSCHALTEN
+  # Muss VOR den Variablen stehen, sonst wird mit den
+  # Messwerten von vor der Pause gerechnet.
+  # ==================================================
+
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: power_output_on
+        sequence:
+          - delay:
+              seconds: 10
+
+
+  # ==================================================
+  # NUR REGELN, WENN LEISTUNGSABGABE (NOCH) EIN
+  # ==================================================
+
+  - condition: state
+    entity_id: !input switch_device
+    state: "on"
+
+
+  # ==================================================
+  # EINGÄNGE
+  # ==================================================
+
+  - variables:
+
+      shelly_entity: !input shelly_power_sensor
+      anker_entity: !input anker_number_entity
+
+      step: !input step_size
+      hysteresis: !input hysteresis
+
+      zielwert_entity_1: !input zielwert_input_1
+      min_power_entity_1: !input min_power_input_1
+      max_power_entity_1: !input max_power_input_1
+      start_time_entity_1: !input start_time_input_1
+      end_time_entity_1: !input end_time_input_1
+
+      zielwert_entity_2: !input zielwert_input_2
+      min_power_entity_2: !input min_power_input_2
+      max_power_entity_2: !input max_power_input_2
+      start_time_entity_2: !input start_time_input_2
+      end_time_entity_2: !input end_time_input_2
+
+      outside_power_entity: !input outside_power_input
+
+
+  # Abbrechen, wenn Anker-Wert oder Zeitfenster nicht verfügbar sind
+  - condition: template
+    value_template: >
+      {{ is_number(states(anker_entity))
+         and has_value(start_time_entity_1) and has_value(end_time_entity_1)
+         and has_value(start_time_entity_2) and has_value(end_time_entity_2) }}
+
+
+  # ==================================================
+  # AKTIVES ZEITFENSTER BESTIMMEN
+  # Endzeit ist exklusiv. Start = Ende: Fenster ist aus.
+  # Bei Überschneidung hat Fenster 1 Vorrang.
+  # ==================================================
+
+  - variables:
+
+      nowm: "{{ now().hour * 60 + now().minute }}"
+
+      in_window_1: >
+        {% set start = state_attr(start_time_entity_1, 'hour') * 60
+                       + state_attr(start_time_entity_1, 'minute') %}
+        {% set end = state_attr(end_time_entity_1, 'hour') * 60
+                     + state_attr(end_time_entity_1, 'minute') %}
+        {% if start <= end %}
+          {{ start <= nowm and nowm < end }}
+        {% else %}
+          {{ nowm >= start or nowm < end }}
+        {% endif %}
+
+      in_window_2: >
+        {% set start = state_attr(start_time_entity_2, 'hour') * 60
+                       + state_attr(start_time_entity_2, 'minute') %}
+        {% set end = state_attr(end_time_entity_2, 'hour') * 60
+                     + state_attr(end_time_entity_2, 'minute') %}
+        {% if start <= end %}
+          {{ start <= nowm and nowm < end }}
+        {% else %}
+          {{ nowm >= start or nowm < end }}
+        {% endif %}
+
+      in_window: "{{ in_window_1 or in_window_2 }}"
+
+
+  # Im Zeitfenster nur mit gültigem Smartmeter-Wert regeln
+  - condition: template
+    value_template: "{{ not in_window or is_number(states(shelly_entity)) }}"
+
+
+  # ==================================================
+  # NEUEN SOLLWERT BERECHNEN
+  # ==================================================
+
+  - variables:
+
+      current_set: "{{ states(anker_entity) | float }}"
+      grid_power: "{{ states(shelly_entity) | float(0) }}"
+      outside_power: "{{ states(outside_power_entity) | float(100) }}"
+
+      target: >
+        {{ states(zielwert_entity_1 if in_window_1 else zielwert_entity_2)
+           | float(30) }}
+
+      sb_min: >
+        {{ states(min_power_entity_1 if in_window_1 else min_power_entity_2)
+           | float(100) }}
+
+      sb_max: >
+        {{ states(max_power_entity_1 if in_window_1 else max_power_entity_2)
+           | float(800) }}
+
+      # Positiv = zu viel Netzbezug → Einspeisung erhöhen
+      # Negativ = zu wenig Netzbezug → Einspeisung reduzieren
+      deviation: "{{ grid_power - target }}"
+
+      # Höchstens eine Schrittweite, aber nie mehr als die Abweichung
+      # (auf 10 W gerundet). Verhindert Pendeln um den Zielwert.
+      change: >
+        {% if deviation | abs <= hysteresis %}
+          0
+        {% else %}
+          {% set c = [step, (deviation | abs / 10) | round(0) * 10] | min %}
+          {{ c if deviation > 0 else -c }}
+        {% endif %}
+
+      new_set: >
+        {% if in_window %}
+          {{ [sb_min, [sb_max, current_set + change] | min] | max }}
+        {% else %}
+          {{ outside_power }}
+        {% endif %}
+
+
+  # ==================================================
+  # NUR SENDEN, WENN SICH DER WERT ÄNDERT
+  # ==================================================
+
+  - condition: template
+    value_template: "{{ new_set != current_set }}"
+
+  - action: number.set_value
+    target:
+      entity_id: !input anker_number_entity
+    data:
+      value: "{{ new_set }}"
+
+
+trace:
+  stored_traces: 25

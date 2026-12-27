@@ -1,0 +1,111 @@
+blueprint:
+  name: "Anker E1600 – Mindestladung Automatik v7"
+  description: >
+    Schaltet die Leistungsabgabe der Anker E1600 automatisch aus,
+    wenn der Batteriestand unter einen definierten Mindestwert fällt,
+    und wieder ein, wenn er um die Hysterese darüber liegt.
+    Zeitfenster und Schwelle sind konfigurierbar.
+  domain: automation
+  source_url: https://github.com/tortengraeber/anker-e1600-home-assistant/blob/main/blueprints/automation/anker/mindestladung_v7.yaml
+  homeassistant:
+    min_version: "2024.10.0"
+  input:
+    battery_sensor:
+      name: Ladestand (Batteriesensor)
+      description: Sensor, der den Ladezustand der Anker E1600 in % angibt.
+      selector:
+        entity:
+          filter:
+            domain: sensor
+    power_switch:
+      name: Leistungs-Schalter
+      description: Schalter der Leistungsabgabe (z. B. AC-Ausgang oder DC-Port).
+      selector:
+        entity:
+          filter:
+            domain: switch
+    min_level:
+      name: Mindest-Ladestand (%)
+      description: Unterhalb dieses Werts wird die Leistungsabgabe deaktiviert.
+      default: 10
+      selector:
+        number:
+          min: 10
+          max: 100
+          step: 5
+          unit_of_measurement: "%"
+          mode: slider
+    restart_hysteresis:
+      name: Hysterese für Wiedereinschalten (%)
+      description: >
+        Eingeschaltet wird erst ab Mindest-Ladestand plus diesem Wert.
+        Verhindert ständiges Schalten an der Schwelle.
+      default: 5
+      selector:
+        number:
+          min: 1
+          max: 20
+          step: 1
+          unit_of_measurement: "%"
+          mode: slider
+    time_start:
+      name: Mindestladung Startzeit
+      description: >
+        Beginn des Überwachungszeitraums. Muss gleich der Endzeit
+        des Leistungsabgabe-Blueprints sein.
+      default: "19:00:00"
+      selector:
+        time:
+    time_end:
+      name: Mindestladung Endzeit
+      description: >
+        Ende des Überwachungszeitraums. Muss gleich der Startzeit
+        des Leistungsabgabe-Blueprints sein.
+      default: "08:00:00"
+      selector:
+        time:
+
+triggers:
+  - trigger: time_pattern
+    minutes: "/1"
+
+conditions:
+  - condition: time
+    after: !input time_start
+    before: !input time_end
+
+actions:
+  - variables:
+      battery_entity: !input battery_sensor
+      min_level: !input min_level
+      restart_hysteresis: !input restart_hysteresis
+
+  - choose:
+      - conditions:
+          - condition: numeric_state
+            entity_id: !input battery_sensor
+            below: !input min_level
+          - condition: state
+            entity_id: !input power_switch
+            state: "on"
+        sequence:
+          - action: switch.turn_off
+            target:
+              entity_id: !input power_switch
+
+      - conditions:
+          - condition: template
+            value_template: >
+              {{ is_number(states(battery_entity))
+                 and states(battery_entity) | float
+                     >= [min_level + restart_hysteresis, 100] | min }}
+          - condition: state
+            entity_id: !input power_switch
+            state: "off"
+        sequence:
+          - action: switch.turn_on
+            target:
+              entity_id: !input power_switch
+trace:
+  stored_traces: 25
+mode: single

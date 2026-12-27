@@ -1,0 +1,288 @@
+blueprint:
+  name: Anker E1600 Leistungsabgabe mit Hysterese & Zeitsteuerung v8
+  description:
+    Schaltet die Leistungsabgabe der Solarbank abhängig von der Solarleistung ein/aus.<br>
+    Nutzt separate Schwellwerte und Zeiten für EIN und AUS, um Flattern zu vermeiden.<br>
+    Beim Einschalten wird zunächst eine frei definierbare Einspeisevorgabe gesetzt.<br>
+    Die eigentliche Einspeiseregelung übernimmt anschließend ein separates Blueprint.
+  domain: automation
+  source_url: https://github.com/tortengraeber/anker-e1600-home-assistant/blob/main/blueprints/automation/anker/leistungsabgabe_v8.yaml
+  homeassistant:
+    min_version: "2024.10.0"
+
+  input:
+
+    solar_sensor:
+      name: Solarleistung Sensor
+      selector:
+        entity:
+          filter:
+            domain: sensor
+
+    switch_device:
+      name: Schalter für Leistungsabgabe
+      selector:
+        entity:
+          filter:
+            domain: switch
+
+    number_device:
+      name: Ladeprioritätslimit
+      selector:
+        entity:
+          filter:
+            domain: number
+
+    feed_power_device:
+      name: Einspeisevorgabe
+      description: Number-Entity der E1600 für die Ausgangsleistung.
+      selector:
+        entity:
+          filter:
+            domain: number
+
+    startup_feed_power:
+      name: Leistungsabgabe beim Einschalten
+      description: >
+        Einspeisevorgabe, die beim Einschalten der Leistungsabgabe
+        einmalig gesetzt wird.
+      default: 200
+      selector:
+        number:
+          min: 100
+          max: 800
+          step: 10
+          unit_of_measurement: W
+
+    low_threshold:
+      name: Unterer Schwellwert (AUS)
+      default: 50
+      selector:
+        number:
+          min: 0
+          max: 800
+          step: 10
+          unit_of_measurement: W
+
+    off_duration:
+      name: Dauer für AUS
+      description: >
+        Zeit, während der die Solarleistung unter dem unteren
+        Schwellwert liegen muss, bevor ausgeschaltet wird.
+      default: 3
+      selector:
+        number:
+          min: 1
+          max: 10
+          unit_of_measurement: min
+
+    high_threshold:
+      name: Oberer Schwellwert (EIN)
+      default: 150
+      selector:
+        number:
+          min: 0
+          max: 800
+          step: 10
+          unit_of_measurement: W
+
+    on_duration:
+      name: Dauer für EIN
+      description: >
+        Zeit, während der die Solarleistung über dem oberen
+        Schwellwert liegen muss, bevor eingeschaltet wird.
+      default: 3
+      selector:
+        number:
+          min: 1
+          max: 10
+          unit_of_measurement: min
+
+    value_to_set:
+      name: Ladeprioritätswert
+      description: Wert in Prozent für das Ladeprioritätslimit.
+      default: 50
+      selector:
+        number:
+          min: 10
+          max: 100
+          step: 5
+          unit_of_measurement: "%"
+
+    start_time:
+      name: Startzeit
+      default: "08:00:00"
+      selector:
+        time:
+
+    end_time:
+      name: Endzeit
+      default: "19:00:00"
+      selector:
+        time:
+
+
+mode: single
+max_exceeded: silent
+
+
+triggers:
+
+  - trigger: numeric_state
+    entity_id: !input solar_sensor
+    below: !input low_threshold
+    for:
+      minutes: !input off_duration
+    id: solar_low
+
+  - trigger: numeric_state
+    entity_id: !input solar_sensor
+    above: !input high_threshold
+    for:
+      minutes: !input on_duration
+    id: solar_high
+
+  - trigger: time_pattern
+    minutes: "/5"
+    id: periodic
+
+
+conditions:
+  - condition: time
+    after: !input start_time
+    before: !input end_time
+
+
+actions:
+
+  - choose:
+
+      # ==================================================
+      # PV ZU NIEDRIG → LEISTUNGSABGABE AUS
+      # ==================================================
+
+      - conditions:
+          - condition: numeric_state
+            entity_id: !input solar_sensor
+            below: !input low_threshold
+
+          - condition: state
+            entity_id: !input switch_device
+            state: "on"
+
+        sequence:
+
+          # Ohne abgelaufene Trigger-Dauer (5-Minuten-Prüfung) wird
+          # die Dauer hier abgewartet. Steigt die PV-Leistung
+          # vorher wieder an, passiert nichts.
+          - if:
+              - condition: not
+                conditions:
+                  - condition: trigger
+                    id: solar_low
+            then:
+              - wait_for_trigger:
+                  - trigger: numeric_state
+                    entity_id: !input solar_sensor
+                    above: !input low_threshold
+                timeout:
+                  minutes: !input off_duration
+
+          # Nur weiter, wenn die Dauer ohne Unterbrechung ablief
+          - condition: template
+            value_template: >
+              {{ wait is not defined or wait.trigger is none }}
+          - condition: numeric_state
+            entity_id: !input solar_sensor
+            below: !input low_threshold
+          - condition: state
+            entity_id: !input switch_device
+            state: "on"
+
+          - action: switch.turn_off
+            target:
+              entity_id: !input switch_device
+
+
+      # ==================================================
+      # PV AUSREICHEND → LEISTUNGSABGABE EIN
+      # ==================================================
+
+      - conditions:
+          - condition: numeric_state
+            entity_id: !input solar_sensor
+            above: !input high_threshold
+
+          - condition: state
+            entity_id: !input switch_device
+            state: "off"
+
+        sequence:
+
+          # Ohne abgelaufene Trigger-Dauer (5-Minuten-Prüfung) wird
+          # die Dauer hier abgewartet. Fällt die PV-Leistung
+          # vorher wieder ab, passiert nichts.
+          - if:
+              - condition: not
+                conditions:
+                  - condition: trigger
+                    id: solar_high
+            then:
+              - wait_for_trigger:
+                  - trigger: numeric_state
+                    entity_id: !input solar_sensor
+                    below: !input high_threshold
+                timeout:
+                  minutes: !input on_duration
+
+          # Nur weiter, wenn die Dauer ohne Unterbrechung ablief
+          - condition: template
+            value_template: >
+              {{ wait is not defined or wait.trigger is none }}
+          - condition: numeric_state
+            entity_id: !input solar_sensor
+            above: !input high_threshold
+          - condition: state
+            entity_id: !input switch_device
+            state: "off"
+
+          # Leistungsabgabe einschalten
+          - action: switch.turn_on
+            target:
+              entity_id: !input switch_device
+
+          # Kurze Wartezeit, damit der Einschaltvorgang
+          # der Solarbank übernommen wird
+          - delay:
+              seconds: 2
+
+          # Definierten Startwert setzen
+          - action: number.set_value
+            target:
+              entity_id: !input feed_power_device
+            data:
+              value: !input startup_feed_power
+
+
+  # ==================================================
+  # LADEPRIORITÄTSLIMIT (nur senden, wenn es abweicht)
+  # ==================================================
+
+  - variables:
+      limit_entity: !input number_device
+      limit_value: !input value_to_set
+
+  - condition: template
+    value_template: >
+      {{ is_number(states(limit_entity))
+         and states(limit_entity) | float != limit_value | float }}
+
+  - action: number.set_value
+    target:
+      entity_id: !input number_device
+    data:
+      value: !input value_to_set
+
+
+trace:
+  stored_traces: 50

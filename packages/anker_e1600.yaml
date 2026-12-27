@@ -1,0 +1,237 @@
+# ======================================================================
+# Anker E1600 - Gesamtpaket für Home Assistant (ab 2024.10)
+#
+# Enthält: 7 Zahlen-Helfer, 4 Zeit-Helfer, 1 Startwerte-Skript,
+#          3 Automationen (Leistungsabgabe, Minimaleinspeisung,
+#          Mindestladung)
+#
+# ANPASSEN: die 6 markierten Entitäten im Abschnitt "automation".
+# Jede steht nur einmal da. "&name" merkt sich den Wert,
+# "*name" setzt ihn an anderer Stelle wieder ein.
+# ======================================================================
+
+input_number:
+
+  # Fenster 1
+  minimaleinspeisung_zielwert_1:
+    name: "Zielwert Netzbezug Fenster 1"
+    min: -200
+    max: 500
+    step: 5
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:target
+
+  minimaleinspeisung_min_1:
+    name: "Minimalleistung Fenster 1"
+    min: 0
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-down
+
+  minimaleinspeisung_max_1:
+    name: "Maximalleistung Fenster 1"
+    min: 0
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-up
+
+  # Fenster 2
+  minimaleinspeisung_zielwert_2:
+    name: "Zielwert Netzbezug Fenster 2"
+    min: -200
+    max: 500
+    step: 5
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:target
+
+  minimaleinspeisung_min_2:
+    name: "Minimalleistung Fenster 2"
+    min: 0
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-down
+
+  minimaleinspeisung_max_2:
+    name: "Maximalleistung Fenster 2"
+    min: 0
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-up
+
+  # Außerhalb der Zeitfenster
+  minimaleinspeisung_ausserhalb:
+    name: "Leistung außerhalb der Zeitfenster"
+    min: 0
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:flash-outline
+
+
+input_datetime:
+
+  minimaleinspeisung_start_1:
+    name: "Startzeit Fenster 1"
+    has_date: false
+    has_time: true
+    icon: mdi:clock-start
+
+  minimaleinspeisung_ende_1:
+    name: "Endzeit Fenster 1"
+    has_date: false
+    has_time: true
+    icon: mdi:clock-end
+
+  minimaleinspeisung_start_2:
+    name: "Startzeit Fenster 2"
+    has_date: false
+    has_time: true
+    icon: mdi:clock-start
+
+  minimaleinspeisung_ende_2:
+    name: "Endzeit Fenster 2"
+    has_date: false
+    has_time: true
+    icon: mdi:clock-end
+
+
+# Einmal nach der Installation ausführen. Ohne diesen Schritt stehen alle
+# Helfer auf ihrem kleinsten Wert bzw. auf 00:00.
+# Bewusst kein "initial:" in den Helfern, sonst würden deine Einstellungen
+# bei jedem Neustart überschrieben.
+script:
+
+  minimaleinspeisung_startwerte:
+    alias: "Minimaleinspeisung: Startwerte setzen"
+    icon: mdi:restore
+    sequence:
+      - action: input_number.set_value
+        target:
+          entity_id:
+            - input_number.minimaleinspeisung_zielwert_1
+            - input_number.minimaleinspeisung_zielwert_2
+        data:
+          value: 30
+
+      - action: input_number.set_value
+        target:
+          entity_id:
+            - input_number.minimaleinspeisung_min_1
+            - input_number.minimaleinspeisung_min_2
+            - input_number.minimaleinspeisung_ausserhalb
+        data:
+          value: 100
+
+      - action: input_number.set_value
+        target:
+          entity_id:
+            - input_number.minimaleinspeisung_max_1
+            - input_number.minimaleinspeisung_max_2
+        data:
+          value: 800
+
+      # Beispielzeiten: Fenster 1 tagsüber, Fenster 2 über Nacht
+      - action: input_datetime.set_datetime
+        target:
+          entity_id:
+            - input_datetime.minimaleinspeisung_start_1
+            - input_datetime.minimaleinspeisung_ende_2
+        data:
+          time: "06:00:00"
+
+      - action: input_datetime.set_datetime
+        target:
+          entity_id:
+            - input_datetime.minimaleinspeisung_ende_1
+            - input_datetime.minimaleinspeisung_start_2
+        data:
+          time: "22:00:00"
+
+
+automation:
+
+  # ====================================================================
+  # 1) TAG: Schalter nach PV-Leistung
+  # ====================================================================
+
+  - id: anker_e1600_leistungsabgabe
+    alias: "Anker E1600 Leistungsabgabe"
+    use_blueprint:
+      path: anker/leistungsabgabe_v8.yaml
+      input:
+        solar_sensor: sensor.anker_solarleistung                    # ANPASSEN
+        switch_device: &schalter switch.anker_leistungsabgabe       # ANPASSEN
+        number_device: number.anker_ladeprioritaetslimit            # ANPASSEN
+        feed_power_device: &vorgabe number.anker_einspeisevorgabe   # ANPASSEN
+
+        startup_feed_power: 200
+        low_threshold: 50
+        off_duration: 3
+        high_threshold: 150
+        on_duration: 3
+        value_to_set: 50
+
+        # Übergabezeiten, gelten automatisch auch für die Mindestladung
+        start_time: &tag_beginn "08:00:00"
+        end_time: &tag_ende "19:00:00"
+
+
+  # ====================================================================
+  # 2) NACHT: Schalter nach Akkustand
+  # ====================================================================
+
+  - id: anker_e1600_mindestladung
+    alias: "Anker E1600 Mindestladung"
+    use_blueprint:
+      path: anker/mindestladung_v7.yaml
+      input:
+        battery_sensor: sensor.anker_ladestand                      # ANPASSEN
+        power_switch: *schalter
+
+        min_level: 10
+        restart_hysteresis: 5
+
+        time_start: *tag_ende
+        time_end: *tag_beginn
+
+
+  # ====================================================================
+  # 3) IMMER, WENN DER SCHALTER AN IST: Einspeisung regeln
+  # ====================================================================
+
+  - id: anker_e1600_minimaleinspeisung
+    alias: "Anker E1600 Minimaleinspeisung"
+    use_blueprint:
+      path: anker/minimaleinspeisung_v7.yaml
+      input:
+        shelly_power_sensor: sensor.shelly_leistung                 # ANPASSEN
+        switch_device: *schalter
+        anker_number_entity: *vorgabe
+
+        zielwert_input_1: input_number.minimaleinspeisung_zielwert_1
+        min_power_input_1: input_number.minimaleinspeisung_min_1
+        max_power_input_1: input_number.minimaleinspeisung_max_1
+        start_time_input_1: input_datetime.minimaleinspeisung_start_1
+        end_time_input_1: input_datetime.minimaleinspeisung_ende_1
+
+        zielwert_input_2: input_number.minimaleinspeisung_zielwert_2
+        min_power_input_2: input_number.minimaleinspeisung_min_2
+        max_power_input_2: input_number.minimaleinspeisung_max_2
+        start_time_input_2: input_datetime.minimaleinspeisung_start_2
+        end_time_input_2: input_datetime.minimaleinspeisung_ende_2
+
+        outside_power_input: input_number.minimaleinspeisung_ausserhalb
+
+        step_size: 50
+        hysteresis: 20
