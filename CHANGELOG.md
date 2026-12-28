@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.0.0 – 2026-12-28
+
+Neu aufgebaut: ein Blueprint statt drei. Version 1 liegt im Ordner `v1` und kann
+installiert bleiben, darf aber nicht gleichzeitig steuern.
+
+### Neu
+- Betriebsarten Pause, Aus, Fester Wert, Zeitplan und Automatik
+- Zeitplan mit vier Abschnitten, je mit festem Wert, Automatik oder Aus
+- PV-Mindestwert mit zwei Schwellen, Wartezeit und Zeitraum
+- Akkuschutz rund um die Uhr, mit Durchleiten von Sonnenstrom
+- Automatik mittelt sechs Shelly-Werte und gleicht Abweichungen ganz aus
+- Mindestabstände zwischen Befehlen, kein Dauersenden bei fehlender Übernahme
+- Grafische Dashboard-Karte `einspeisung-card`
+- Geräte werden in der Oberfläche ausgewählt, kein Anpassen von YAML
+
+### Geändert
+- Benötigt Home Assistant ab 2025.5
+- Das Ladeprioritätslimit wird nicht mehr gesetzt
+
 ## 1.0.0 – 2026-12-27
 
 ### Minimaleinspeisung v7

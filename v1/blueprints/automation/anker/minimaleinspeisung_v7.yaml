@@ -7,7 +7,7 @@ blueprint:
     des Leistungsabgabe-Blueprints übernommen werden kann.<br>
     Danach übernimmt die normale Smartmeter-Regelung.
   domain: automation
-  source_url: https://github.com/tortengraeber/anker-e1600-home-assistant/blob/main/blueprints/automation/anker/minimaleinspeisung_v7.yaml
+  source_url: https://github.com/tortengraeber/anker-e1600-home-assistant/blob/main/v1/blueprints/automation/anker/minimaleinspeisung_v7.yaml
   homeassistant:
     min_version: "2024.10.0"
 

@@ -1,106 +1,247 @@
-# Anker E1600 – Steuerung für Home Assistant
+# Anker E1600 – Einspeisung für Home Assistant
 
-Drei aufeinander abgestimmte Blueprints und ein fertiges Paket, die eine
-Anker Solarbank E1600 nach PV-Leistung, Akkustand und Smartmeter steuern.
+**Version 2.0.0** · [Änderungen](CHANGELOG.md) · [MIT-Lizenz](LICENSE)
 
-*English: Three coordinated Home Assistant blueprints and a ready-made package
-that control an Anker Solarbank E1600 by PV power, battery level and smart
-meter. Documentation is in German.*
+Steuert die Einspeisung einer Balkon-PV mit Anker Solarbank E1600,
+Wechselrichter MI80 und Shelly Pro 3EM. Alle Werte stellst du in der Oberfläche
+ein, auf Wunsch mit einer eigenen grafischen Dashboard-Karte.
 
-| Blueprint | Aktiv | Aufgabe |
+*English: Home Assistant package, blueprint and dashboard card that control the
+feed-in of an Anker Solarbank E1600 (fixed value, daily schedule or smart meter
+regulation). Documentation and UI are in German.*
+
+| Tag, Zeitplan | Abend, wartet auf Sonne | Nacht, dunkles Design |
 |---|---|---|
-| [Leistungsabgabe](blueprints/automation/anker/leistungsabgabe_v8.yaml) | 08:00–19:00 | Schaltet die Abgabe nach PV-Leistung |
-| [Mindestladung](blueprints/automation/anker/mindestladung_v7.yaml) | 19:00–08:00 | Schaltet die Abgabe nach Akkustand |
-| [Minimaleinspeisung](blueprints/automation/anker/minimaleinspeisung_v7.yaml) | solange die Abgabe an ist | Regelt die Einspeisung nach Smartmeter, mit zwei Zeitfenstern |
+| ![Karte am Tag mit Zeitplan](docs/bilder/karte-tag.png) | ![Karte am Abend, Einspeisung wartet auf Sonne](docs/bilder/karte-abend.png) | ![Karte bei Nacht im dunklen Design](docs/bilder/karte-nacht.png) |
+
+![Karte auf einem breiten Bildschirm](docs/bilder/karte-breit.png)
+
+*Bilder mit erfundenen Messwerten.*
+
+## Funktionen
+
+- Fester Wert, Zeitplan mit vier Abschnitten oder Automatik nach Smartmeter
+- PV-Mindestwert mit zwei Schwellen, Wartezeit und Zeitraum
+- Akkuschutz mit Untergrenze, auf Wunsch wird Sonnenstrom durchgeleitet
+- Mindestabstände zum Schutz von Anker-Cloud und Akku
+- Karte mit Energiefluss, Tagesleiste, hellem und dunklem Design
+
+## Inhalt des Pakets
+
+| Datei | Zweck | Ziel |
+|---|---|---|
+| `packages/anker_einspeisung.yaml` | alle Helfer und Startwerte | `/config/packages/` |
+| `blueprints/automation/anker/anker_einspeisung.yaml` | die Steuerung | `/config/blueprints/automation/anker/` |
+| `www/einspeisung-card.js` | die grafische Dashboard-Karte | `/config/www/` |
+| `dashboard_karte.yaml` | Code zum Einfügen der grafischen Karte | ins Dashboard einfügen |
+| `dashboard_einfach.yaml` | Ersatz mit Standardkarten, ohne Grafik | nur bei Bedarf |
 
 ## Voraussetzungen
 
-- Home Assistant ab 2024.10
-- Eine Integration, die für die Solarbank diese Entitäten bereitstellt:
-  Solarleistung, Ladestand, Schalter für die Leistungsabgabe,
-  Einspeisevorgabe und Ladeprioritätslimit
-- Ein Smartmeter-Sensor für die Netzleistung, z. B. Shelly Pro 3EM
-  (positiv = Netzbezug, negativ = Einspeisung)
+- Home Assistant ab 2025.5
+- Integration „Anker Solix“ (HACS) mit eingebundener Solarbank E1600
+- Shelly Pro 3EM in Home Assistant eingebunden
+- Zugriff auf den Ordner `/config`, zum Beispiel mit „File editor“,
+  „Studio Code Server“ oder „Samba share“
+- In der Anker-App hat der Zeitplan der Solarbank **mindestens zwei
+  Zeitabschnitte**. Bei nur einem kann sie auf 0 W hängen bleiben.
 
 ## Installation
 
-1. Backup von Home Assistant erstellen.
-2. Die Ordner `packages` und `blueprints` nach `/config` kopieren.
-   Vorhandene Ordner zusammenführen, nicht ersetzen.
-3. In der `configuration.yaml` ergänzen. Gibt es `homeassistant:` schon,
-   nur die `packages`-Zeile dort einfügen:
+Die alte Version (Leistungsabgabe, Minimaleinspeisung, Mindestladung) kann
+installiert bleiben. Sie darf nur nicht gleichzeitig steuern, siehe Schritt 7.
 
-   ```yaml
-   homeassistant:
-     packages: !include_dir_named packages
-   ```
+**1. Backup erstellen**
+Einstellungen > System > Backups.
 
-4. In [`packages/anker_e1600.yaml`](packages/anker_e1600.yaml) die sechs mit
-   `ANPASSEN` markierten Entitäten eintragen.
-5. Andere Automationen deaktivieren, die denselben Schalter oder dieselbe
-   Einspeisevorgabe steuern.
-6. Konfiguration prüfen und Home Assistant neu starten.
-7. Sofort danach das Skript **Minimaleinspeisung: Startwerte setzen** einmal
-   ausführen. Es überschreibt die Helfer, also später nicht erneut starten,
-   wenn eigene Werte bleiben sollen.
+**2. Namen prüfen**
+Einstellungen > Geräte & Dienste > Helfer, nach „einspeisung“ suchen. Eigene
+Helfer, deren Entitäts-ID mit `einspeisung_` beginnt, vorher umbenennen. Helfer
+mit `minimaleinspeisung_` stören nicht.
 
-### Nur die Blueprints
+**3. Dateien kopieren**
+Oben über „Code“ > „Download ZIP“ laden, entpacken und die Ordner `packages`, `blueprints` und `www` nach `/config` kopieren.
+Vorhandene Ordner zusammenführen, nicht ersetzen.
 
-Wer schon eigene Helfer hat, importiert nur die Blueprints und legt die
-Automationen in der Oberfläche an:
+**4. Pakete aktivieren**
+In der `configuration.yaml` muss stehen:
 
-- [Leistungsabgabe importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ftortengraeber%2Fanker-e1600-home-assistant%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fanker%2Fleistungsabgabe_v8.yaml)
-- [Mindestladung importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ftortengraeber%2Fanker-e1600-home-assistant%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fanker%2Fmindestladung_v7.yaml)
-- [Minimaleinspeisung importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ftortengraeber%2Fanker-e1600-home-assistant%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fanker%2Fminimaleinspeisung_v7.yaml)
+```yaml
+homeassistant:
+  packages: !include_dir_named packages
+```
 
-Importierte Blueprints landen in einem anderen Ordner als `anker`. Die
-Paketdatei findet sie dort nicht und braucht die kopierten Dateien.
+Steht die Zeile schon da, nichts ändern. Gibt es `homeassistant:` schon, nur die
+Zeile mit `packages` darunter einfügen.
 
-## Startwerte
+**5. Prüfen und neu starten**
+Entwicklerwerkzeuge > YAML > Konfiguration prüfen. Danach Home Assistant
+vollständig neu starten, Neuladen genügt nicht. Die Startwerte werden dabei
+einmalig gesetzt, die Betriebsart steht auf „Pause“.
 
-| Einstellung | Wert | Ändern |
+**6. Automation anlegen**
+Einstellungen > Automationen & Szenen > Blueprints > „Anker E1600 Einspeisung“ >
+Automation erstellen. Diese fünf Entitäten auswählen und speichern:
+
+| Feld | Auswählen |
+|---|---|
+| Shelly Pro 3EM Gesamtleistung | Summe aller drei Phasen, nicht eine einzelne |
+| Anker Ladestand | Ladestand der Solarbank in % |
+| Anker Solarleistung | Solarleistung der Solarbank in W |
+| Schalter Leistungsabgabe | „Erlaube Leistungsabgabe“ |
+| Einspeisevorgabe / Lastvorgabe | „System Lastvorgabe“, früher „Einspeisevorgabe“ |
+
+Der Shelly muss bei Netzbezug **positive** und bei Einspeisung **negative** Werte
+zeigen.
+
+**7. Alte Automationen deaktivieren**
+Leistungsabgabe, Minimaleinspeisung und Mindestladung unter Einstellungen >
+Automationen & Szenen ausschalten. Auch andere Automationen, die denselben
+Schalter oder dieselbe Vorgabe ändern.
+
+**8. Dashboard-Karte einrichten**
+1. Im eigenen Profil (unten links auf den Namen) den „Erweiterten Modus“
+   einschalten, falls der nächste Menüpunkt fehlt.
+2. Einstellungen > Dashboards > Drei-Punkte-Menü > Ressourcen > Ressource
+   hinzufügen. URL: `/local/einspeisung-card.js?v=2.0.0`, Typ: JavaScript-Modul.
+3. Browser oder App neu laden.
+4. Dashboard > Bearbeiten > Karte hinzufügen > „Einspeisung Anker E1600“.
+   Dieselben fünf Entitäten wie in Schritt 6 auswählen und speichern.
+
+Fehlt die Karte in der Auswahl: Karte „Manuell“ wählen und den Inhalt von
+`dashboard_karte.yaml` einfügen, dort die fünf Entitäten ersetzen.
+
+**9. Testen**
+1. Tagsüber bei weniger als 150 W Sonne wartet die Einspeisung. Zum Testen
+   „Einspeisen erst ab“ vorübergehend auf 0 W stellen.
+2. Betriebsart „Fester Wert“ mit 200 W wählen.
+3. Nach 1 bis 2 Minuten in der Anker-App prüfen, ob 200 W ankommen.
+4. „Einspeisen erst ab“ zurückstellen und Zeitplan oder Automatik wählen.
+
+## Die Dashboard-Karte
+
+- **Bild:** Die Punkte zeigen, wohin Strom fließt, schneller bei mehr Leistung.
+  Himmel und Sonnenstand folgen der Tageszeit, der Pegel im Akku dem Ladestand.
+- **Haus:** ist berechnet aus Netzleistung plus Einspeisevorgabe. Da die Vorgabe
+  verzögert wirkt, kann der Wert kurz abweichen.
+- **Betriebsart:** Fest = Fester Wert, Plan = Zeitplan, Auto = Automatik.
+- **Plan:** Abschnitt in der Zeitleiste oder über die Uhrzeit antippen und darunter
+  ändern. Der senkrechte Strich ist die aktuelle Zeit, der orange Balken der
+  Zeitraum, in dem der PV-Mindestwert gilt.
+- **Werte ändern:** Plus und Minus antippen oder gedrückt halten, oder auf die Zahl
+  tippen und den Wert eingeben.
+- **Weitere Werte:** hinter „Anpassen“ und „Feineinstellung“.
+
+## Betriebsarten
+
+| Betriebsart | Wirkung |
+|---|---|
+| Pause | Automation greift nicht ein |
+| Aus | Leistungsabgabe wird ausgeschaltet |
+| Fester Wert | speist den eingestellten Wert ein |
+| Zeitplan | vier Abschnitte, je mit Beginn und Art (Fester Wert, Automatik, Aus) |
+| Automatik | regelt nach dem Shelly auf den Zielwert Netzbezug |
+
+Ein Abschnitt gilt, bis der nächste beginnt, auch über Mitternacht. Wer weniger
+als vier braucht, gibt zwei Abschnitten dieselben Werte.
+
+PV-Mindestwert und Akku-Untergrenze gelten in allen drei Einspeise-Arten.
+
+## Einstellungen und Startwerte
+
+Alles ist im Dashboard einstellbar und bleibt nach einem Neustart erhalten.
+
+| Einstellung | Startwert | Bedeutung |
 |---|---|---|
-| Zielwert Netzbezug | 30 W | Helfer |
-| Minimum / Maximum | 100 / 800 W | Helfer |
-| Leistung außerhalb der Fenster | 100 W | Helfer |
-| Fenster 1 / Fenster 2 (Beispiele) | 06:00–22:00 / 22:00–06:00 | Helfer |
-| Schrittweite / Hysterese der Regelung | 50 / 20 W | Paketdatei |
-| Startwert beim Einschalten | 200 W | Paketdatei |
-| PV-Schwelle AUS / EIN | 50 / 150 W, je 3 min | Paketdatei |
-| Ladeprioritätslimit | 50 % | Paketdatei |
-| Mindestladung / Wiedereinschalten ab | 10 / 15 % | Paketdatei |
+| **Fester Wert** | 200 W | Leistung in dieser Betriebsart |
+| **Zeitplan** | | |
+| Abschnitt 1 | 06:00, 200 W | |
+| Abschnitt 2 | 09:00, Automatik | |
+| Abschnitt 3 | 17:00, 250 W | |
+| Abschnitt 4 | 22:00, 100 W | |
+| **Automatik** | | |
+| Zielwert Netzbezug | 30 W | so viel soll aus dem Netz kommen |
+| Minimum / Maximum | 100 / 800 W | Grenzen der Einspeisung |
+| Toleranz | 20 W | kleinere Abweichungen ändern nichts |
+| Größte Erhöhung pro Schritt | 100 W | gesenkt wird sofort ganz |
+| Abstand zwischen Änderungen | 2 min | schont Anker-Cloud und Akku |
+| **PV-Mindestwert** | | |
+| Einspeisen erst ab | 150 W | 0 W schaltet die Prüfung aus |
+| Wieder aus unter | 50 W | |
+| Wartezeit | 1 min | bei zu häufigem Schalten erhöhen |
+| Gilt ab / bis | 08:00 / 19:00 | gleiche Zeiten: rund um die Uhr |
+| **Akku** | | |
+| Untergrenze | 15 % | darunter wird der Akku nicht entladen |
+| Wieder freigeben nach + | 5 % | also wieder ab 20 % |
+| Bei Sperre Sonnenstrom durchleiten | an | gibt höchstens ab, was die Sonne liefert |
+| Durchleiten ab | 150 W | |
 
-Nach Änderungen in der Paketdatei die Automationen neu laden.
+Das Skript „Einspeisung: Startwerte setzen“ setzt alles zurück und schaltet auf
+„Pause“.
 
-## So greifen die Blueprints ineinander
+Außerhalb des Zeitraums für den PV-Mindestwert speist der Akku auch ohne Sonne
+ein, bis zu seiner Untergrenze.
 
-- Leistungsabgabe und Mindestladung schalten denselben Schalter. Ihre Zeiten
-  müssen **lückenlos und ohne Überschneidung** aneinander anschließen, sonst
-  schalten sie gegeneinander. Im Paket stehen die Übergabezeiten deshalb nur
-  einmal.
-- Beim Einschalten am Tag setzt die Leistungsabgabe den Startwert. Die
-  Minimaleinspeisung wartet 10 Sekunden und regelt dann von dort aus weiter.
-- Fehlt ein Messwert, ändert die Minimaleinspeisung nichts.
+## Grenzen der Solarbank
 
-## Bekannte Grenzen
+- **Mindestens 100 W:** Weniger kann die E1600 nicht. Werte von 10 bis 90 W werden
+  auf 100 W angehoben, 0 W schaltet die Abgabe aus.
+- **Langsam:** Befehle laufen über die Anker-Cloud und wirken erst nach etwa 1 bis
+  2 Minuten. Kurze Verbraucher wie Wasserkocher werden nicht ausgeglichen, eine
+  exakte Nulleinspeisung ist nicht möglich.
 
-- Zwischen 08:00 und 19:00 wird der Akkustand nicht geprüft.
-- Die Minimaleinspeisung rundet Änderungen auf 10 W.
-- Meldet die Integration den Startwert später als etwa 8 Sekunden zurück,
-  muss die Pause in der Minimaleinspeisung verlängert werden.
-- Getestet wurde mit simulierten Geräten, nicht an jeder Hardware.
+## Fehlersuche
+
+| Anzeige oder Problem | Ursache und Lösung |
+|---|---|
+| „Pause: Automation greift nicht ein“ | Betriebsart umstellen |
+| „wartet auf … W Sonne“ | PV-Mindestwert nicht erreicht |
+| „Akku … unter Untergrenze“ | Akku lädt erst bis zur Freigabe |
+| „…, danach … W“ | Änderung kommt nach dem Mindestabstand |
+| „Shelly fehlt“ | Wert bleibt 5 Minuten stehen, dann gilt das Minimum |
+| „Anker nicht erreichbar, warte“ | Integration „Anker Solix“ prüfen |
+| Status bleibt leer | Automation aus Schritt 6 fehlt oder ist deaktiviert |
+| Dashboard meldet „Entität nicht gefunden“ | Paket nicht geladen, Schritte 3 bis 5 prüfen |
+| „Custom element doesn't exist: einspeisung-card“ | Ressource aus Schritt 8 prüfen, Browser-Cache leeren, App neu starten |
+| `www` neu angelegt, Karte lädt nicht | Home Assistant einmal neu starten |
+| Blueprint fehlt in der Liste | Ablageort prüfen, neu starten |
+| Entitäten enden auf `_2` | Namenskonflikt, siehe Schritt 2 |
+| Automatik regelt in die falsche Richtung | Vorzeichen des Shelly prüfen |
+| Wert springt ständig hin und her | alte Automation ist noch aktiv, Schritt 7 |
+| Anker übernimmt einen Wert nicht | wird alle 10 Minuten erneut gesendet; Zeitplan in der App prüfen |
+
+## Zurück zur alten Version
+
+Betriebsart auf „Pause“ stellen und die drei alten Automationen einschalten.
+
+## Aktualisieren
+
+Alle Dateien ersetzen, in der Ressource die Versionsnummer hinter `?v=` anpassen und Home Assistant
+neu starten. Eigene Werte bleiben erhalten.
+
+## Deinstallieren
+
+1. Automation, Dashboard-Karte und Ressource löschen.
+2. `/config/www/einspeisung-card.js`,
+   `/config/packages/anker_einspeisung.yaml` und
+   `/config/blueprints/automation/anker/anker_einspeisung.yaml` löschen.
+3. Home Assistant neu starten.
+
+Die alte Version entfernst du genauso über `/config/packages/anker_e1600.yaml`
+und ihre drei Blueprints. Sie liegt zum Nachschlagen im Ordner [`v1`](v1).
 
 ## Prüfung
 
-GitHub Actions lädt bei jedem Push alle Dateien in Home Assistant und prüft
-die wichtigsten Regelfälle. Lokal (Python 3.13):
+GitHub Actions lädt bei jedem Push alles in Home Assistant und prüft die
+Regelfälle mit simulierten Geräten. Lokal (Python 3.13):
 
 ```bash
 pip install -r tests/requirements.txt
 python tests/validate.py
 ```
 
-## Lizenz
+## Hinweis
 
-[MIT](LICENSE). Nutzung auf eigene Gefahr. Dieses Projekt steht in keiner
-Verbindung zu Anker, Shelly oder Home Assistant.
+Geprüft mit Home Assistant 2026.2.3 und simulierten Geräten, nicht an echter
+Hardware. In den ersten Tagen bitte beobachten. Nutzung auf eigene Gefahr, keine
+Verbindung zu Anker, Shelly oder Home Assistant. Lizenz: [MIT](LICENSE).

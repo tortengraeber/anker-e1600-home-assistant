@@ -6,7 +6,7 @@ blueprint:
     Beim Einschalten wird zunächst eine frei definierbare Einspeisevorgabe gesetzt.<br>
     Die eigentliche Einspeiseregelung übernimmt anschließend ein separates Blueprint.
   domain: automation
-  source_url: https://github.com/tortengraeber/anker-e1600-home-assistant/blob/main/blueprints/automation/anker/leistungsabgabe_v8.yaml
+  source_url: https://github.com/tortengraeber/anker-e1600-home-assistant/blob/main/v1/blueprints/automation/anker/leistungsabgabe_v8.yaml
   homeassistant:
     min_version: "2024.10.0"
 

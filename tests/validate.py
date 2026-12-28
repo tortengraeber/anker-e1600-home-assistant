@@ -1,11 +1,20 @@
-"""Lädt Paket und Blueprints in Home Assistant und prüft die Regelung."""
+"""Lädt Paket und Blueprint in Home Assistant und prüft die Regelung.
+
+Geräte sind simuliert, die Uhr wird mit freezegun vorgestellt.
+"""
 
 import asyncio
+import datetime as D
+import random
+import re
 import shutil
 import sys
 import tempfile
 from pathlib import Path
 
+import aiohasupervisor  # noqa: F401  vor freezegun laden
+import freezegun
+import homeassistant.util.dt as dt
 from homeassistant import config as ha_config, loader
 from homeassistant.config_entries import ConfigEntries
 from homeassistant.core import HomeAssistant
@@ -25,21 +34,23 @@ from homeassistant.helpers import (
 from homeassistant.setup import async_setup_component
 
 ROOT = Path(__file__).resolve().parent.parent
-SWITCH = "switch.anker_leistungsabgabe"
-GRID = "sensor.shelly_leistung"
-FEED = "number.anker_einspeisevorgabe"
 
-# Name, Netzleistung, aktuelle Vorgabe, Schalter, erwarteter Befehl
-CASES = [
-    ("Netzbezug zu hoch", "300", "200", "on", 250),
-    ("Einspeisung zu hoch", "-200", "400", "on", 350),
-    ("Im Toleranzband", "40", "200", "on", None),
-    ("Kleine Abweichung, kein Pendeln", "51", "200", "on", 220),
-    ("Über Maximum", "30", "900", "on", 800),
-    ("Smartmeter fehlt", "unavailable", "400", "on", None),
-    ("Anker-Wert fehlt", "300", "unavailable", "on", None),
-    ("Abgabe ausgeschaltet", "300", "200", "off", None),
-]
+
+def versionen() -> int:
+    """Alle Dateien müssen dieselbe Versionsnummer tragen."""
+    muster = {
+        "www/einspeisung-card.js": r'VERSION = "([\d.]+)"',
+        "packages/anker_einspeisung.yaml": r"# Version ([\d.]+)",
+        "blueprints/automation/anker/anker_einspeisung.yaml": r"Version ([\d.]+)",
+        "README.md": r"\*\*Version ([\d.]+)\*\*",
+        "CHANGELOG.md": r"## ([\d.]+)",
+    }
+    gefunden = {
+        f: re.search(m, (ROOT / f).read_text(encoding="utf-8")).group(1)
+        for f, m in muster.items()
+    }
+    print(gefunden)
+    return len(set(gefunden.values())) != 1
 
 
 async def start(config_dir: str) -> HomeAssistant:
@@ -66,6 +77,9 @@ async def start(config_dir: str) -> HomeAssistant:
         "homeassistant",
         "input_number",
         "input_datetime",
+        "input_select",
+        "input_boolean",
+        "input_text",
         "script",
         "automation",
     ):
@@ -75,52 +89,335 @@ async def start(config_dir: str) -> HomeAssistant:
     return hass
 
 
-async def main() -> int:
-    errors = 0
-    with tempfile.TemporaryDirectory() as tmp:
-        for folder in ("packages", "blueprints"):
-            shutil.copytree(ROOT / folder, Path(tmp) / folder)
-        (Path(tmp) / "configuration.yaml").write_text(
-            "homeassistant:\n  packages: !include_dir_named packages\n",
-            encoding="utf-8",
+SW, NU, NZ, AK, PV = "switch.sw", "number.nu", "sensor.nz", "sensor.ak", "sensor.pv"
+bad = 0
+
+
+async def run(fz):
+    global bad
+    tmp = Path(tempfile.mkdtemp())
+    for f in ("packages", "blueprints"):
+        shutil.copytree(ROOT / f, tmp / f)
+    b = tmp / "blueprints/automation/anker/anker_einspeisung.yaml"
+    b.write_text(b.read_text().replace("seconds: 5", "milliseconds: 1"))
+    (tmp / "configuration.yaml").write_text("""homeassistant:
+  time_zone: Europe/Vienna
+  packages: !include_dir_named packages
+automation t:
+  - id: t
+    alias: E
+    use_blueprint:
+      path: anker/anker_einspeisung.yaml
+      input: {netz_sensor: sensor.nz, akku_sensor: sensor.ak, pv_sensor: sensor.pv, abgabe_schalter: switch.sw, vorgabe: number.nu}
+""")
+    h = await start(str(tmp))
+    st = h.states
+    calls = []
+    reject = [False]
+
+    async def setn(c):
+        calls.append(("W", c.data["value"]))
+        (reject[0] or st.async_set(NU, str(c.data["value"]), {"min": 100, "max": 800}))
+
+    async def on(c):
+        calls.append("ein")
+        st.async_set(SW, "on")
+
+    async def off(c):
+        calls.append("aus")
+        st.async_set(SW, "off")
+
+    h.services.async_register("number", "set_value", setn)
+    h.services.async_register("switch", "turn_on", on)
+    h.services.async_register("switch", "turn_off", off)
+
+    def world(nz=0, ak=50, pv=0):
+        st.async_set(NZ, str(nz))
+        st.async_set(AK, str(ak))
+        st.async_set(PV, str(pv))
+
+    world()
+    st.async_set(SW, "off")
+    st.async_set(NU, "100", {"min": 100, "max": 800})
+    await h.async_start()
+    await h.async_block_till_done()
+    P = "einspeisung_"
+    print({s.entity_id: s.state for s in st.async_all() if P in s.entity_id})
+
+    async def settle():
+        for _ in range(6):
+            await asyncio.sleep(0.004)
+            await h.async_block_till_done()
+
+    async def tick(sec=60):
+        fz.tick(D.timedelta(seconds=sec))
+        await h.services.async_call(
+            "automation", "trigger", {"entity_id": "automation.e"}, blocking=True
         )
-        hass = await start(tmp)
+        await settle()
 
-        automations = hass.states.async_all("automation")
-        ok = len(automations) == 3 and all(s.state == "on" for s in automations)
-        print("OK    " if ok else "FEHLER", "3 Automationen geladen")
-        errors += not ok
-
-        calls = []
-
-        async def set_value(call):
-            calls.append(call.data["value"])
-
-        hass.services.async_register("number", "set_value", set_value)
-        await hass.services.async_call(
-            "script", "minimaleinspeisung_startwerte", blocking=True
+    async def num(k, v):
+        await h.services.async_call(
+            "input_number",
+            "set_value",
+            {"entity_id": "input_number." + P + k, "value": v},
+            blocking=True,
         )
-        await hass.async_block_till_done()
+        await settle()
 
-        for name, grid, feed, switch, expected in CASES:
-            calls.clear()
-            hass.states.async_set(SWITCH, switch)
-            hass.states.async_set(GRID, grid)
-            hass.states.async_set(FEED, feed)
-            await hass.services.async_call(
-                "automation",
-                "trigger",
-                {"entity_id": "automation.anker_e1600_minimaleinspeisung"},
-                blocking=True,
-            )
-            await hass.async_block_till_done()
-            ok = calls == ([] if expected is None else [expected])
-            print("OK    " if ok else "FEHLER", name, calls)
-            errors += not ok
+    async def sel(k, v):
+        await h.services.async_call(
+            "input_select",
+            "select_option",
+            {"entity_id": "input_select." + P + k, "option": v},
+            blocking=True,
+        )
+        await settle()
 
-        await hass.async_stop(force=True)
-    return 1 if errors else 0
+    S_ = lambda: st.get("input_text." + P + "status").state
+
+    def ck(n, exp, got=None):
+        global bad
+        got = list(calls) if got is None else got
+        ok = got == exp
+        bad += not ok
+        print(
+            "OK    " if ok else "FEHLER",
+            n,
+            got,
+            "" if ok else f"erwartet {exp}",
+            "|",
+            S_(),
+        )
+        calls.clear()
+
+    async def until(hh, mm):
+        l = dt.now()
+        t = l.replace(hour=hh, minute=mm, second=0)
+        t += D.timedelta(days=t <= l)
+        fz.move_to(t.astimezone(D.timezone.utc))
+        world(*[float(st.get(x).state) for x in (NZ, AK, PV)])
+
+    print(
+        "PV-Start",
+        [
+            st.get("input_number." + P + k).state
+            for k in ("pv_min", "pv_aus", "pv_dauer")
+        ],
+        st.get("input_datetime." + P + "pv_von").state,
+        st.get("input_datetime." + P + "pv_bis").state,
+    )
+    await num("pv_min", 0)
+    await tick()
+    ck("Pause greift nicht ein", [])
+    await num("fest", 200)
+    await sel("modus", "Fester Wert")
+    await tick()
+    ck("Fester Wert 200", ["ein", ("W", 200)])
+    for _ in range(15):
+        await tick()
+    ck("kein erneutes Senden", [])
+    await num("fest", 150)
+    ck("Senken sofort", [("W", 150)])
+    await num("fest", 300)
+    ck("Erhöhen wartet", [])
+    await tick()
+    ck("Erhöhen nach 1 min", [("W", 300)])
+    await num("fest", 50)
+    ck("unter 100 -> 100", [("W", 100)])
+    await num("fest", 0)
+    ck("0 W -> aus", ["aus"])
+    await num("fest", 200)
+    await tick()
+    calls.clear()
+    # Rückmeldung bleibt aus -> kein Dauerfeuer
+    reject[0] = True
+    await num("fest", 250)
+    for _ in range(25):
+        await tick()
+    ck("Anker übernimmt Wert nicht: 25 min", [("W", 250)] * 3)
+    reject[0] = False
+    await num("fest", 200)
+    await tick()
+    calls.clear()
+    # Akku
+    world(0, 15, 0)
+    await tick(300)
+    ck("Akkusperre", ["aus"])
+    world(0, 18, 0)
+    await tick(600)
+    ck("Hysterese hält", [])
+    world(0, 18, 220)
+    await tick(600)
+    ck("Durchleiten 200", ["ein"])
+    world(0, 18, 137)
+    await tick(300)
+    ck("Durchleiten folgt Sonne", [("W", 130)])
+    world(0, 18, 60)
+    await tick(300)
+    ck("Sonne weg", ["aus"])
+    world(0, 20, 60)
+    await tick(300)
+    ck("Freigabe bei 20 %", ["ein", ("W", 200)])
+    st.async_set(AK, "unavailable")
+    await tick(300)
+    ck("Ladestand fehlt", [])
+    world()
+    # Zeitplan
+    await sel("modus", "Zeitplan")
+    await sel("art_2", "Aus")
+    for (hh, mm), n in {
+        (6, 0): 200,
+        (8, 55): 200,
+        (9, 0): 0,
+        (17, 0): 250,
+        (22, 0): 100,
+        (3, 0): 100,
+    }.items():
+        await until(hh, mm)
+        await tick(1)
+        await tick(59)
+        ck(
+            f"Zeitplan {hh}:{mm:02}",
+            n,
+            int(float(st.get(NU).state)) if st.get(SW).state == "on" else 0,
+        )
+    # PV-Mindestwert
+    f = lambda: int(float(st.get(NU).state)) if st.get(SW).state == "on" else 0
+    await sel("modus", "Fester Wert")
+    await num("fest", 200)
+    await until(12, 0)
+    world(0, 60, 0)
+    await tick()
+    await num("pv_min", 150)
+    ck("PV 0: sofort aus", 0, f())
+    world(0, 60, 160)
+    seq = []
+    for _ in range(3):
+        await tick()
+        seq.append(f())
+    ck("1 min: PV 160 ein", [0, 200, 200], seq)
+    world(0, 60, 20)
+    seq = []
+    for _ in range(3):
+        await tick()
+        seq.append(f())
+    ck("1 min: PV 20 aus", [200, 0, 0], seq)
+    await num("pv_dauer", 3)
+    world(0, 60, 160)
+    seq = []
+    for _ in range(5):
+        await tick()
+        seq.append(f())
+    ck("PV 160: ein nach 3 min", [0, 0, 0, 200, 200], seq)
+    world(0, 60, 90)
+    for _ in range(8):
+        await tick()
+    ck("PV 90: bleibt ein", 200, f())
+    world(0, 60, 20)
+    await tick()
+    await tick()
+    world(0, 60, 90)
+    await tick()
+    world(0, 60, 20)
+    await tick()
+    await tick()
+    ck("kurze Wolken: bleibt ein", 200, f())
+    for _ in range(3):
+        await tick()
+    ck("PV 20: aus nach 3 min", 0, f())
+    world(0, 60, 100)
+    for _ in range(8):
+        await tick()
+    ck("PV 100: bleibt aus", 0, f())
+    await until(19, 0)
+    world(0, 60, 0)
+    await tick(1)
+    await tick()
+    ck("19 Uhr: Akku speist ein", 200, f())
+    await until(8, 0)
+    await tick(1)
+    await tick()
+    ck("8 Uhr ohne Sonne: aus", 0, f())
+    st.async_set(PV, "unavailable")
+    await tick()
+    ck("PV fehlt: Zustand bleibt", 0, f())
+    await sel("modus", "Automatik")
+    world(400, 60, 0)
+    await tick(300)
+    ck("gilt auch in Automatik", 0, f())
+    world(0, 60, 0)
+    await num("pv_min", 0)
+    await tick()
+    ck("0 W: Prüfung aus", 100, f())
+    # Automatik
+    await sel("art_2", "Automatik")
+    await sel("modus", "Automatik")
+    await tick(600)
+    calls.clear()
+    st.async_set(NU, "200", {"min": 100, "max": 800})
+    st.async_set(SW, "on")
+    for nm, g, e in [
+        ("Bezug 330", 330, 300),
+        ("Einspeisung -200", -200, 100),
+        ("Toleranz", 45, 100),
+    ]:
+        world(g)
+        await tick(300)
+        ck("Automatik " + nm, e, int(float(st.get(NU).state)))
+    calls.clear()
+    world(300)
+    await tick(300)
+    world(300)
+    await tick(60)
+    ck("Abstand 2 min eingehalten", [("W", 200)])
+    st.async_set(NU, "780", {"min": 100, "max": 800})
+    world(500)
+    await tick(300)
+    ck("Maximum", [("W", 800)])
+    st.async_set(NZ, "unavailable", timestamp=dt.now().timestamp())
+    await tick(130)
+    ck("Shelly kurz weg: halten", [])
+    await tick(400)
+    ck("Shelly lange weg: Minimum", [("W", 100)])
+    st.async_set(SW, "unavailable")
+    await tick(300)
+    ck("Anker offline", [])
+    st.async_set(SW, "on")
+    await sel("modus", "Aus")
+    ck("Aus", ["aus"])
+    # Tag mit wechselnder Last, 1-min-Schritte, Anker reagiert im nächsten Schritt
+    await sel("modus", "Automatik")
+    random.seed(1)
+    imp = exp = 0
+    n = 0
+    out = 0
+    ch = 0
+    hist = []
+    for m in range(720):
+        load = (
+            180
+            + (120 if (m // 17) % 2 else 0)
+            + (900 if m % 97 < 4 else 0)
+            + random.randint(-15, 15)
+        )
+        world(load - out, 60, 300)
+        calls.clear()
+        await tick(60)
+        ch += len(calls)
+        g = load - out
+        imp += max(g, 0) / 60
+        exp += max(-g, 0) / 60
+        hist.append(out)
+        out = float(st.get(NU).state) if st.get(SW).state == "on" else 0
+    print("12 h: Bezug %.0f Wh, Einspeisung %.0f Wh, Befehle %d" % (imp, exp, ch))
+    print(hist[:80])
+    await h.async_stop(force=True)
 
 
-if __name__ == "__main__":
-    sys.exit(asyncio.run(main()))
+print("Versionen")
+bad += versionen()
+with freezegun.freeze_time("2026-12-28 11:00:00", ignore=["asyncio"]) as fz:
+    asyncio.run(run(fz))
+print("Fehler:", bad)
+sys.exit(bad > 0)

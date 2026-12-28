@@ -1,0 +1,694 @@
+/*
+ * Einspeisung-Karte für Home Assistant
+ * Gehört zum Paket "anker_einspeisung.yaml" (Anker E1600 + MI80 + Shelly Pro 3EM)
+ * Ablage: /config/www/einspeisung-card.js
+ * Ressource: /local/einspeisung-card.js?v=2.0.0 (JavaScript-Modul)
+ * https://github.com/tortengraeber/anker-e1600-home-assistant (MIT)
+ */
+const VERSION = "2.0.0";
+const P = "einspeisung_";
+const NUM = (k) => `input_number.${P}${k}`;
+const TIME = (k) => `input_datetime.${P}${k}`;
+const SEL = (k) => `input_select.${P}${k}`;
+const MODUS = SEL("modus");
+const DURCH = `input_boolean.${P}durchleiten`;
+const NRS = [1, 2, 3, 4];
+
+const MODI = [
+  ["Pause", "Pause", "mdi:pause"],
+  ["Aus", "Aus", "mdi:power"],
+  ["Fester Wert", "Fest", "mdi:flash"],
+  ["Zeitplan", "Plan", "mdi:calendar-clock"],
+  ["Automatik", "Auto", "mdi:auto-mode"],
+];
+
+const clamp = (a, b, x) => Math.max(a, Math.min(b, x));
+const pad = (n) => String(n).padStart(2, "0");
+const minuten = (t) => {
+  const [h, m] = String(t || "0:0").split(":");
+  return (+h || 0) * 60 + (+m || 0);
+};
+// Die E1600 kann nur 0 oder ab 100 W
+const istWatt = (e) => e === NUM("fest") || e.startsWith(NUM("watt_"));
+
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const HIMMEL = [
+  [-12, [22, 32, 58]],
+  [-5, [70, 74, 128]],
+  [-1, [214, 142, 146]],
+  [2, [250, 190, 140]],
+  [5, [206, 212, 214]],
+  [8, [168, 207, 230]],
+];
+const himmel = (el) => {
+  if (el <= HIMMEL[0][0]) return HIMMEL[0][1];
+  for (let i = 1; i < HIMMEL.length; i++) {
+    const [e1, c1] = HIMMEL[i];
+    const [e0, c0] = HIMMEL[i - 1];
+    if (el <= e1) return mix(c0, c1, (el - e0) / (e1 - e0));
+  }
+  return HIMMEL[HIMMEL.length - 1][1];
+};
+
+const step = (entity, label, unit) => `
+  <div class="row">
+    <span class="lbl">${label}</span>
+    <div class="step" data-num="${entity}">
+      <button type="button" data-d="-1" aria-label="${label} verringern"><ha-icon icon="mdi:minus"></ha-icon></button>
+      <label><input type="text" inputmode="numeric" aria-label="${label} in ${unit}"><i>${unit}</i></label>
+      <button type="button" data-d="1" aria-label="${label} erhöhen"><ha-icon icon="mdi:plus"></ha-icon></button>
+    </div>
+  </div>`;
+const zeit = (entity, label) => `
+  <div class="row"><span class="lbl">${label}</span>
+    <input class="time" type="time" data-time="${entity}" aria-label="${label}"></div>`;
+const mehr = (titel, inhalt) => `
+  <details><summary>${titel}<ha-icon icon="mdi:chevron-down"></ha-icon></summary>${inhalt}</details>`;
+
+const CSS = `
+:host{display:block;
+  --sonne:var(--energy-solar-color,#ff9800);
+  --akku:var(--energy-battery-out-color,#4db6ac);
+  --netz:var(--energy-grid-consumption-color,#488fc2);
+  --rueck:var(--energy-grid-return-color,#8353d1);
+  --akz:var(--primary-color,#03a9f4);
+  --txt:var(--primary-text-color,#212121);
+  --leise:var(--secondary-text-color,#6b6b6b);
+  --linie:var(--divider-color,rgba(0,0,0,.12));
+  --flaeche:color-mix(in srgb,var(--txt) 6%,transparent)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+ha-card{display:block;overflow:hidden;container-type:inline-size;color:var(--txt)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--akz);outline-offset:2px}
+.szene{display:block;width:100%;height:auto;overflow:visible}
+.szene .fluss{fill:none;stroke-width:4.5;stroke-linecap:round;stroke-dasharray:0 11;animation:f var(--t,1.2s) linear infinite}
+.szene .fluss.rw{animation-direction:reverse}
+.szene .fluss.aus{display:none}
+@keyframes f{to{stroke-dashoffset:-11}}
+.wolke,.sonne,.stern{transition:opacity 1s,transform 1s}
+@media (prefers-reduced-motion:reduce){.szene .fluss{animation:none}.wolke,.sonne,.stern{transition:none}}
+.innen{padding:16px}
+.kopf{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.gross{font-size:46px;line-height:1;font-weight:500;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.gross small{font-size:22px;font-weight:400;margin-left:4px;letter-spacing:0}
+.grund{font-size:15px;line-height:1.35;color:var(--leise);flex:1;min-width:150px}
+.werte{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:18px 0 0}
+.wert{padding:0 0 0 10px;border-left:3px solid var(--c)}
+.wert b{display:block;font-size:17px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wert span{font-size:12px;color:var(--leise)}
+.modi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:20px 0 0;padding:4px;border-radius:16px;background:var(--flaeche)}
+.modi button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 0 8px;border-radius:12px;font-size:13px;color:var(--leise)}
+.modi button[aria-pressed=true]{background:var(--akz);color:var(--text-primary-color,#fff);font-weight:500}
+.modi ha-icon{--mdc-icon-size:22px}
+.panel{margin-top:16px}
+.hinweis{margin:0;font-size:14px;line-height:1.45;color:var(--leise)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px}
+.lbl{font-size:15px;line-height:1.3;min-width:0}
+.step{display:flex;align-items:center;flex:none;border-radius:12px;background:var(--flaeche)}
+.step button{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;color:var(--akz);user-select:none;-webkit-user-select:none}
+.step button:active{background:var(--flaeche)}
+.step ha-icon{--mdc-icon-size:20px;pointer-events:none}
+.step label{display:flex;align-items:baseline;justify-content:center;width:74px;cursor:text}
+.step input{width:40px;border:0;background:none;text-align:right;font-size:16px;font-weight:500;padding:8px 0;outline:0;font-variant-numeric:tabular-nums}
+.step label:focus-within{box-shadow:inset 0 -2px var(--akz)}
+.step i{font-style:normal;font-size:13px;color:var(--leise);width:26px;padding-left:4px}
+.time{height:42px;border:0;border-radius:12px;background:var(--flaeche);padding:0 12px;font-size:16px;font-weight:500;color-scheme:light dark}
+.regler{display:flex;align-items:center;gap:14px}
+.regler output{font-size:24px;font-weight:500;min-width:84px;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:44px;margin:0;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:14px;border-radius:7px;background:linear-gradient(to right,var(--akz) var(--v,0%),var(--flaeche) var(--v,0%))}
+input[type=range]::-moz-range-track{height:14px;border-radius:7px;background:linear-gradient(to right,var(--akz) var(--v,0%),var(--flaeche) var(--v,0%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-7px;border-radius:50%;background:#fff;border:3px solid var(--akz)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--akz)}
+.tag{position:relative;height:104px;border-bottom:1px solid var(--linie)}
+.block{position:absolute;bottom:0;display:flex;align-items:flex-start;justify-content:flex-start;padding:6px 0 0 7px;border-radius:8px 8px 0 0;border-right:2px solid var(--ha-card-background,var(--card-background-color,#fff));font-size:12px;font-weight:500;overflow:hidden;white-space:nowrap;background:color-mix(in srgb,var(--akz) 28%,transparent)}
+.block.auto{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--akku) 42%,transparent) 0 6px,color-mix(in srgb,var(--akku) 24%,transparent) 6px 12px)}
+.block.off{background:var(--flaeche);color:var(--leise)}
+.block.gew{box-shadow:inset 0 3px var(--akz)}
+.block.auto.gew{box-shadow:inset 0 3px var(--akku)}
+.jetzt{position:absolute;top:0;bottom:-5px;width:2px;margin-left:-1px;background:var(--txt);pointer-events:none}
+.jetzt::before{content:"";position:absolute;top:-3px;left:-3px;width:8px;height:8px;border-radius:50%;background:var(--txt)}
+.pvzeit{position:relative;height:5px;margin-top:4px}
+.pvzeit i{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--sonne)}
+.std{display:flex;justify-content:space-between;font-size:12px;color:var(--leise);margin-top:3px;font-variant-numeric:tabular-nums}
+.legende{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--leise);margin:4px 0 0}
+.legende i{width:14px;height:5px;border-radius:3px;background:var(--sonne)}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:14px 0 6px}
+.tabs button{height:42px;border-radius:12px;background:var(--flaeche);font-size:15px;font-variant-numeric:tabular-nums}
+.tabs button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--akz);font-weight:500}
+.tabs button.lauf{color:var(--akz)}
+.art{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:14px;background:var(--flaeche);margin:4px 0}
+.art button{height:38px;border-radius:10px;font-size:14px;color:var(--leise)}
+.art button[aria-pressed=true]{background:var(--ha-card-background,var(--card-background-color,#fff));color:var(--txt);font-weight:500}
+.regeln{margin-top:20px;border-top:1px solid var(--linie)}
+.regel{padding:16px 0 6px}
+.regel+.regel{border-top:1px solid var(--linie)}
+.rkopf{display:flex;align-items:center;gap:8px;font-size:15px}
+.rkopf ha-icon{--mdc-icon-size:22px;color:var(--c)}
+.rkopf b{font-weight:500}
+.rkopf span{margin-left:auto;font-size:14px;color:var(--leise);text-align:right}
+.balken{position:relative;height:14px;border-radius:7px;background:var(--flaeche);margin:12px 0 0}
+.balken .voll{position:absolute;inset:0 auto 0 0;border-radius:7px;background:var(--c);transition:width .5s}
+.balken .marke{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--txt)}
+.marken{position:relative;height:20px;font-size:12px;color:var(--leise);margin-top:5px}
+.marken span{position:absolute;white-space:nowrap}
+.marken .li{transform:translateX(-100%);padding-right:0}
+details{border:0}
+summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:14px;color:var(--akz);cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary ha-icon{--mdc-icon-size:20px;transition:transform .2s}
+details[open] summary ha-icon{transform:rotate(180deg)}
+.schalter{position:relative;width:50px;height:30px;border-radius:15px;background:color-mix(in srgb,var(--txt) 26%,transparent);flex:none;transition:background .2s}
+.schalter::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s}
+.schalter[aria-checked=true]{background:var(--akz)}
+.schalter[aria-checked=true]::after{transform:translateX(20px)}
+.ver{padding:0 16px 12px;font-size:12px;color:var(--leise);text-align:right}
+.fehlt{padding:20px 16px;font-size:15px;line-height:1.5}
+@container (min-width:640px){
+  .innen{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:32px;padding:22px 24px}
+  .regeln{margin-top:0;border-top:0}
+  .regel:first-child{padding-top:0}
+  .szene{height:240px}
+}
+`;
+
+const SZENE = `
+<svg class="szene" viewBox="0 0 360 172" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Energiefluss zwischen Sonne, Akku, Haus und Netz">
+  <rect id="sky" x="-700" y="-60" width="1760" height="232"/>
+  <g class="stern" id="sterne" fill="#fff"><circle cx="28" cy="24" r="1.2"/><circle cx="84" cy="40" r="1"/><circle cx="118" cy="18" r="1.4"/><circle cx="172" cy="34" r="1"/><circle cx="200" cy="14" r="1.2"/><circle cx="346" cy="22" r="1.2"/><circle cx="60" cy="62" r=".9"/></g>
+  <g class="sonne" id="sonne"><circle r="24" fill="#fff" opacity=".22"/><circle r="15" id="scheibe" fill="#ffc53d"/></g>
+  <g class="wolke" id="wolke" fill="#fff"><path d="M-26 9a9 9 0 0 1 3-17 13 13 0 0 1 24-4 11 11 0 0 1 18 7 7.500 7.500 0 0 1 0 14z" opacity=".93"/></g>
+  <path d="M-700 172V130Q-560 112-400 134T-160 130T0 140Q70 116 150 136T360 128Q470 112 600 134T1060 126V172Z" id="huegel"/>
+  <rect x="-700" y="154" width="1760" height="18" id="boden"/>
+  <g fill="none" stroke="#5d6673" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M36 156 46 66 56 156M39 130 54 118M53 130 38 118M41 108 51 96M51 108 42 96M30 82H62M34 72H58"/></g>
+  <path d="M62 82Q150 112 236 50" fill="none" stroke="#5d6673" stroke-width="1.500"/>
+  <g><path d="M112 156v-20" stroke="#7a5c43" stroke-width="4"/><circle cx="112" cy="126" r="15" id="baum"/></g>
+  <path d="M212 64 276 24 340 64Z" fill="#a9553f"/>
+  <rect x="222" y="62" width="108" height="94" fill="#f3ece0"/>
+  <rect x="222" y="62" width="108" height="5" fill="#d9cfbf"/>
+  <g id="fenster"><rect x="292" y="76" width="24" height="22" rx="1.500"/><rect x="292" y="116" width="24" height="24" rx="1.500"/></g>
+  <path d="M304 76v22M292 87h24M304 116v24M292 128h24" stroke="#f3ece0" stroke-width="1.500"/>
+  <rect x="234" y="70" width="40" height="28" fill="#c8d5dd"/>
+  <path d="M196 72H278V102H196Z" fill="none" stroke="#6b7480" stroke-width="2"/>
+  <rect x="192" y="101" width="90" height="5" fill="#8b94a0"/>
+  <path d="M202 73H274L268 100H194Z" fill="#1d3557"/>
+  <path d="M220 73 213 100M238 73 232 100M256 73 250 100M200 82H272M197 91H270" stroke="#5f83b5" stroke-width="1"/>
+  <rect x="208" y="120" width="32" height="36" rx="4" fill="#e6eaee" stroke="#8b94a0" stroke-width="1.500"/>
+  <rect x="213" y="125" width="22" height="26" rx="2" fill="#39424e"/>
+  <rect id="pegel" x="214.500" width="19" rx="1"/>
+  <path d="M224 106V120M240 142H292" fill="none" stroke="#39424e" stroke-width="1.500"/>
+  <path class="fluss" id="f_pv" d="M224 100V122" stroke="var(--sonne)"/>
+  <path class="fluss" id="f_haus" d="M241 142H292" stroke="var(--akku)"/>
+  <path class="fluss" id="f_netz" d="M62 82Q150 112 236 50" stroke="var(--netz)"/>
+</svg>`;
+
+class EinspeisungCard extends HTMLElement {
+  static getStubConfig(hass) {
+    const ids = Object.keys((hass && hass.states) || {});
+    const f = (dom, ...rx) => {
+      for (const r of rx) {
+        const x = ids.find((i) => i.startsWith(dom + ".") && r.test(i));
+        if (x) return x;
+      }
+      return undefined;
+    };
+    const c = {
+      netz: f("sensor", /shelly.*(total_active_power|gesamt.*(wirk)?leistung)/, /(total_active_power|gesamtwirkleistung)/),
+      pv: f("sensor", /(solarbank|anker|e1600).*(solarleistung|solar_power)$/),
+      akku: f("sensor", /(solarbank|anker|e1600).*(ladestand|state_of_charge)$/),
+      vorgabe: f("number", /system_(lastvorgabe|einspeisevorgabe|output_preset)/, /(lastvorgabe|einspeisevorgabe)/),
+      schalter: f("switch", /(erlaube_leistungsabgabe|allow_power_export|allow_export)/, /leistungsabgabe/),
+    };
+    Object.keys(c).forEach((k) => c[k] === undefined && delete c[k]);
+    return c;
+  }
+
+  static getConfigForm() {
+    const e = (name, domain, device_class) => ({
+      name,
+      selector: { entity: { filter: device_class ? { domain, device_class } : { domain } } },
+    });
+    const L = {
+      netz: "Shelly Pro 3EM Gesamtleistung",
+      pv: "Anker Solarleistung",
+      akku: "Anker Ladestand",
+      vorgabe: "Einspeisevorgabe / Lastvorgabe",
+      schalter: "Schalter Leistungsabgabe",
+    };
+    return {
+      schema: [
+        e("netz", "sensor", "power"),
+        e("pv", "sensor", "power"),
+        e("akku", "sensor", "battery"),
+        e("vorgabe", "number"),
+        e("schalter", "switch"),
+      ],
+      computeLabel: (s) => L[s.name] || s.name,
+    };
+  }
+
+  setConfig(config) {
+    this._config = config || {};
+    if (this._hass) this._sync();
+  }
+
+  getCardSize() {
+    return 12;
+  }
+
+  getGridOptions() {
+    return { columns: 12, min_columns: 6, rows: "auto" };
+  }
+
+  set hass(h) {
+    this._hass = h;
+    this._sync();
+  }
+
+  connectedCallback() {
+    this._uhr = setInterval(() => this._hass && this._sync(), 30000);
+  }
+
+  disconnectedCallback() {
+    clearInterval(this._uhr);
+    this._loslassen();
+  }
+
+  // ---------- Zustände ----------
+
+  _st(id) {
+    return id ? this._hass.states[id] : undefined;
+  }
+
+  _zahl(id) {
+    const s = this._st(id);
+    const v = s ? parseFloat(s.state) : NaN;
+    return Number.isFinite(v) ? v : null;
+  }
+
+  // Eigene Eingabe sofort zeigen, bis Home Assistant sie bestätigt
+  _val(id) {
+    const o = this._offen && this._offen[id];
+    const s = this._st(id);
+    if (o) {
+      const gleich = s && (typeof o.v === "number" ? parseFloat(s.state) === o.v : s.state === o.v);
+      if (o.gesendet && (gleich || Date.now() - o.gesendet > 5000)) delete this._offen[id];
+      else return o.v;
+    }
+    if (!s) return null;
+    if (id.startsWith("input_number.")) return parseFloat(s.state) || 0;
+    return s.state;
+  }
+
+  _setze(id, v, warte = 0) {
+    this._offen = this._offen || {};
+    const alt = this._offen[id];
+    if (alt) clearTimeout(alt.timer);
+    const o = { v, gesendet: 0 };
+    this._offen[id] = o;
+    o.timer = setTimeout(() => {
+      o.gesendet = Date.now();
+      const d = id.split(".")[0];
+      const [dienst, daten] = {
+        input_number: ["set_value", { value: v }],
+        input_select: ["select_option", { option: v }],
+        input_datetime: ["set_datetime", { time: v }],
+        input_boolean: [v === "on" ? "turn_on" : "turn_off", {}],
+      }[d];
+      Promise.resolve(this._hass.callService(d, dienst, { entity_id: id, ...daten })).catch(() => {
+        delete this._offen[id];
+        this._sync();
+      });
+      setTimeout(() => this._sync(), 5200);
+    }, warte);
+    this._sync();
+  }
+
+  _grenzen(id) {
+    const a = (this._st(id) || {}).attributes || {};
+    return { min: a.min ?? 0, max: a.max ?? 800, step: a.step ?? 1 };
+  }
+
+  _schritt(id, d) {
+    const g = this._grenzen(id);
+    let v = clamp(g.min, g.max, (this._val(id) || 0) + d * g.step);
+    if (istWatt(id) && v > 0 && v < 100) v = d > 0 ? 100 : 0;
+    this._setze(id, v, 600);
+  }
+
+  _loslassen() {
+    clearTimeout(this._halt);
+    clearInterval(this._halt2);
+  }
+
+  // ---------- Aufbau (einmalig) ----------
+
+  _bau() {
+    const r = this.shadowRoot || this.attachShadow({ mode: "open" });
+    r.innerHTML = `<style>${CSS}</style><ha-card>
+      <div class="fehlt" id="fehlt" hidden></div>
+      <div id="alles">${SZENE}<div class="innen">
+        <div>
+          <div class="kopf"><div class="gross"><span id="watt">–</span><small>W</small></div><div class="grund" id="grund" aria-live="polite"></div></div>
+          <div class="werte">
+            <div class="wert" style="--c:var(--sonne)"><b id="w_pv">–</b><span>Sonne</span></div>
+            <div class="wert" style="--c:var(--akku)"><b id="w_akku">–</b><span>Akku</span></div>
+            <div class="wert" style="--c:var(--leise)"><b id="w_haus">–</b><span>Haus</span></div>
+            <div class="wert" id="wk_netz" style="--c:var(--netz)"><b id="w_netz">–</b><span id="l_netz">Netzbezug</span></div>
+          </div>
+          <div class="modi" role="group" aria-label="Betriebsart">${MODI.map(
+            ([v, l, i]) => `<button type="button" data-modus="${v}" aria-label="${v}"><ha-icon icon="${i}"></ha-icon>${l}</button>`
+          ).join("")}</div>
+
+          <div class="panel" data-panel="Pause"><p class="hinweis">Die Automation greift nicht ein. Die Solarbank behält ihre letzte Einstellung.</p></div>
+          <div class="panel" data-panel="Aus"><p class="hinweis">Die Abgabe ist ausgeschaltet. Sonnenstrom lädt den Akku.</p></div>
+
+          <div class="panel" data-panel="Fester Wert">
+            <div class="regler"><input type="range" id="fest" min="0" max="800" step="10" aria-label="Fester Wert in Watt"><output id="festo"></output></div>
+          </div>
+
+          <div class="panel" data-panel="Zeitplan">
+            <div class="tag" id="tag"></div>
+            <div class="pvzeit" id="pvzeit"></div>
+            <div class="std"><span>0</span><span>6</span><span>12</span><span>18</span><span>24 Uhr</span></div>
+            <div class="legende" id="leg"><i></i>Einspeisung nur mit genug Sonne</div>
+            <div class="tabs" role="group" aria-label="Abschnitt wählen">${NRS.map((n) => `<button type="button" data-tab="${n}"></button>`).join("")}</div>
+            ${NRS.map(
+              (n) => `<div data-abschnitt="${n}">
+                <div class="art" role="group" aria-label="Art">${["Fester Wert", "Automatik", "Aus"]
+                  .map((a) => `<button type="button" data-art="${n}" data-v="${a}">${a}</button>`).join("")}</div>
+                ${zeit(TIME("start_" + n), "Beginn")}
+                <div data-nurfest="${n}">${step(NUM("watt_" + n), "Leistung", "W")}</div>
+              </div>`
+            ).join("")}
+          </div>
+
+          <div class="panel" id="p_auto">
+            <div id="autoform">
+              ${step(NUM("ziel"), "Zielwert Netzbezug", "W")}
+              ${step(NUM("min"), "Mindestens einspeisen", "W")}
+              ${step(NUM("max"), "Höchstens einspeisen", "W")}
+              ${mehr("Feineinstellung", step(NUM("toleranz"), "Toleranz", "W") + step(NUM("schritt"), "Größte Erhöhung pro Schritt", "W") + step(NUM("abstand"), "Abstand zwischen Änderungen", "min"))}
+            </div>
+          </div>
+        </div>
+
+        <div class="regeln">
+          <div class="regel" style="--c:var(--sonne)">
+            <div class="rkopf"><ha-icon icon="mdi:weather-sunny"></ha-icon><b>PV-Mindestwert</b><span id="r_pv"></span></div>
+            <div class="balken"><div class="voll" id="b_pv"></div><div class="marke" id="m_aus"></div><div class="marke" id="m_ein"></div></div>
+            <div class="marken"><span class="li" id="t_aus"></span><span id="t_ein"></span></div>
+            ${mehr("Anpassen", step(NUM("pv_min"), "Einspeisen erst ab", "W") + step(NUM("pv_aus"), "Wieder aus unter", "W") + step(NUM("pv_dauer"), "Wartezeit", "min") + zeit(TIME("pv_von"), "Gilt ab") + zeit(TIME("pv_bis"), "Gilt bis"))}
+          </div>
+          <div class="regel" style="--c:var(--akku)">
+            <div class="rkopf"><ha-icon icon="mdi:battery-heart-variant"></ha-icon><b>Akkuschutz</b><span id="r_akku"></span></div>
+            <div class="balken"><div class="voll" id="b_akku"></div><div class="marke" id="m_min"></div></div>
+            <div class="marken"><span id="t_min"></span></div>
+            ${mehr("Anpassen", step(NUM("akku_min"), "Untergrenze", "%") + step(NUM("akku_hysterese"), "Wieder freigeben nach +", "%") +
+              `<div class="row"><span class="lbl" id="dl_l">Unter der Grenze Sonnenstrom durchleiten</span><button type="button" class="schalter" role="switch" id="dl" aria-labelledby="dl_l"></button></div>` +
+              step(NUM("pv_schwelle"), "Durchleiten ab", "W"))}
+          </div>
+        </div>
+      </div><div class="ver">Version ${VERSION}</div></div></ha-card>`;
+
+    this.$ = (id) => r.getElementById(id);
+    this.$$ = (q) => [...r.querySelectorAll(q)];
+
+    r.addEventListener("click", (ev) => {
+      const b = ev.target.closest("button");
+      if (!b) return;
+      const d = b.dataset;
+      if (d.modus) this._setze(MODUS, d.modus);
+      else if (d.tab) { this._tab = +d.tab; this._sync(); }
+      else if (d.art) this._setze(SEL("art_" + d.art), d.v);
+      else if (b.id === "dl") this._setze(DURCH, this._val(DURCH) === "on" ? "off" : "on");
+      else if (d.d) {
+        if (this._gehalten) this._gehalten = false;
+        else this._schritt(b.parentNode.dataset.num, +d.d);
+      }
+    });
+    // Gedrückt halten zählt weiter
+    r.addEventListener("pointerdown", (ev) => {
+      const b = ev.target.closest("button[data-d]");
+      this._gehalten = false;
+      this._loslassen();
+      if (!b) return;
+      this._halt = setTimeout(() => {
+        this._gehalten = true;
+        this._halt2 = setInterval(() => this._schritt(b.parentNode.dataset.num, +b.dataset.d), 80);
+      }, 450);
+    });
+    ["pointerup", "pointercancel", "pointerout"].forEach((t) => r.addEventListener(t, () => this._loslassen()));
+    r.addEventListener("contextmenu", (ev) => ev.target.closest("button[data-d]") && ev.preventDefault());
+
+    this.$$(".step input").forEach((i) => {
+      const id = i.closest(".step").dataset.num;
+      i.addEventListener("focus", () => i.select());
+      i.addEventListener("keydown", (ev) => ev.key === "Enter" && i.blur());
+      i.addEventListener("change", () => {
+        const g = this._grenzen(id);
+        let v = parseFloat(i.value.replace(",", "."));
+        if (Number.isFinite(v)) {
+          v = clamp(g.min, g.max, Math.round(v / g.step) * g.step);
+          if (istWatt(id) && v > 0 && v < 100) v = 100;
+          this._setze(id, v);
+        }
+        i.value = Math.round(this._val(id));
+      });
+      i.addEventListener("blur", () => this._sync());
+    });
+    this.$$("[data-time]").forEach((i) =>
+      i.addEventListener("change", () => i.value && this._setze(i.dataset.time, i.value.slice(0, 5) + ":00", 400))
+    );
+    const f = this.$("fest");
+    f.addEventListener("input", () => {
+      let v = +f.value;
+      if (v > 0 && v < 100) v = v < 50 ? 0 : 100;
+      this._setze(NUM("fest"), v, 600);
+    });
+  }
+
+  // ---------- Anzeige aktualisieren ----------
+
+  _sync() {
+    if (!this._hass || !this._config) return;
+    if (!this.$) this._bau();
+    const fehlt = !this._st(MODUS) || !this._st(NUM("pv_min"));
+    this.$("fehlt").hidden = !fehlt;
+    this.$("alles").hidden = fehlt;
+    if (fehlt) {
+      this.$("fehlt").textContent =
+        "Die Helfer der Einspeisung fehlen. Lege anker_einspeisung.yaml in /config/packages ab und starte Home Assistant neu.";
+      return;
+    }
+    const jetzt = this._jetzt ? this._jetzt() : new Date();
+    const m = jetzt.getHours() * 60 + jetzt.getMinutes();
+    const akt = this.shadowRoot.activeElement;
+    const modus = this._val(MODUS);
+
+    const pv = this._zahl(this._config.pv);
+    const akku = this._zahl(this._config.akku);
+    const netz = this._zahl(this._config.netz);
+    const status = (this._st(`input_text.${P}status`) || {}).state || "";
+    let ab = this._zahl(this._config.vorgabe);
+    const sch = this._st(this._config.schalter);
+    if (sch && sch.state === "off") ab = 0;
+    if (ab === null) {
+      const t = /: (\d+) W/.exec(status);
+      ab = t ? +t[1] : /aus/i.test(status) ? 0 : null;
+    }
+
+    // Kopf
+    const w = (x) => (x === null ? "–" : `${Math.round(x)} W`);
+    this.$("watt").textContent = ab === null ? "–" : Math.round(ab);
+    const frei = Math.min(100, this._val(NUM("akku_min")) + this._val(NUM("akku_hysterese")));
+    let g = ab > 0 ? "werden eingespeist" : "Keine Einspeisung";
+    let x;
+    if (/nicht erreichbar/.test(status)) g = "Anker ist nicht erreichbar";
+    else if (modus === "Pause") g = "Pause, die Automation greift nicht ein";
+    else if (modus === "Aus") g = ab > 0 ? "Wird ausgeschaltet" : "Abgabe ist ausgeschaltet";
+    else if ((x = /wartet auf (\d+) W/.exec(status))) g = `Wartet auf ${x[1]} W Sonne`;
+    else if (/unter Untergrenze/.test(status)) g = `Akku lädt erst bis ${frei} %`;
+    else if ((x = /danach (\d+) W/.exec(status))) g = `werden eingespeist, gleich ${x[1]} W`;
+    else if (/nur Sonnenstrom/.test(status)) g = "nur Sonnenstrom, der Akku wird geschont";
+    if (/Shelly fehlt/.test(status)) g += ". Shelly liefert keine Werte";
+    if (this.$("grund").textContent !== g) this.$("grund").textContent = g;
+
+    this.$("w_pv").textContent = w(pv);
+    this.$("w_akku").textContent = akku === null ? "–" : `${Math.round(akku)} %`;
+    this.$("w_haus").textContent = netz === null || ab === null ? "–" : w(Math.max(0, netz + ab));
+    this.$("w_netz").textContent = netz === null ? "–" : w(Math.abs(netz));
+    const rueck = netz !== null && netz < 0;
+    this.$("l_netz").textContent = rueck ? "Ins Netz" : "Netzbezug";
+    this.$("wk_netz").style.setProperty("--c", rueck ? "var(--rueck)" : "var(--netz)");
+
+    this._szene(jetzt, pv, akku, netz, ab);
+
+    // Betriebsart
+    this.$$("[data-modus]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.modus === modus));
+    this.$$("[data-panel]").forEach((p) => (p.hidden = p.dataset.panel !== modus));
+    const artVon = (n) => this._val(SEL("art_" + n));
+    this.$("p_auto").hidden = !(modus === "Automatik" || (modus === "Zeitplan" && artVon(this._aktTab(m)) === "Automatik"));
+
+    // Felder
+    this.$$("[data-num]").forEach((s) => {
+      const i = s.querySelector("input");
+      if (i !== akt) i.value = Math.round(this._val(s.dataset.num));
+    });
+    this.$$("[data-time]").forEach((i) => {
+      if (i !== akt) i.value = String(this._val(i.dataset.time) || "").slice(0, 5);
+    });
+    this.$("dl").setAttribute("aria-checked", this._val(DURCH) === "on");
+    const fest = this._val(NUM("fest"));
+    this.$("fest").value = fest;
+    this.$("fest").style.setProperty("--v", `${fest / 8}%`);
+    this.$("festo").textContent = fest ? `${fest} W` : "Aus";
+
+    if (modus === "Zeitplan") this._plan(m);
+    this._regeln(m, pv, akku);
+  }
+
+  _starts() {
+    return NRS.map((n) => ({ n, t: minuten(this._val(TIME("start_" + n))) })).sort((a, b) => a.t - b.t || a.n - b.n);
+  }
+
+  _laufend(m) {
+    const s = this._starts();
+    // Bei gleicher Startzeit gilt wie in der Automation der erste Abschnitt
+    const vor = s.filter((a) => a.t <= m);
+    const t = (vor.length ? vor[vor.length - 1] : s[s.length - 1]).t;
+    return s.find((a) => a.t === t).n;
+  }
+
+  _aktTab(m) {
+    return this._tab || this._laufend(m);
+  }
+
+  _plan(m) {
+    const s = this._starts().filter((a, i, l) => l.findIndex((b) => b.t === a.t) === i);
+    const lauf = this._laufend(m);
+    const tab = this._aktTab(m);
+    const teile = [];
+    s.forEach((a, i) => {
+      const e = i + 1 < s.length ? s[i + 1].t : 1440;
+      teile.push([a.n, a.t, e]);
+    });
+    if (s[0].t > 0) teile.unshift([s[s.length - 1].n, 0, s[0].t]);
+    this.$("tag").innerHTML =
+      teile.map(([n, a, e]) => {
+        const art = this._val(SEL("art_" + n));
+        const watt = this._val(NUM("watt_" + n));
+        const aus = art === "Aus" || (art === "Fester Wert" && !watt);
+        const h = aus ? 24 : art === "Automatik" ? 78 : 26 + (watt / 800) * 72;
+        const b = ((e - a) / 1440) * 100;
+        const text = b < 9 ? "" : aus ? "Aus" : art === "Automatik" ? "Auto" : b < 13 ? watt : `${watt} W`;
+        return `<button type="button" tabindex="-1" aria-hidden="true" data-tab="${n}" class="block${aus ? " off" : art === "Automatik" ? " auto" : ""}${n === tab ? " gew" : ""}" style="left:${(a / 1440) * 100}%;width:${b}%;height:${h}px">${text}</button>`;
+      }).join("") + `<div class="jetzt" style="left:${(m / 1440) * 100}%"></div>`;
+
+    const von = minuten(this._val(TIME("pv_von")));
+    const bis = minuten(this._val(TIME("pv_bis")));
+    const aktiv = this._val(NUM("pv_min")) > 0;
+    const st = !aktiv ? [] : von === bis ? [[0, 1440]] : von < bis ? [[von, bis]] : [[0, bis], [von, 1440]];
+    this.$("pvzeit").innerHTML = st.map(([a, b]) => `<i style="left:${(a / 1440) * 100}%;width:${((b - a) / 1440) * 100}%"></i>`).join("");
+    this.$("leg").hidden = !aktiv;
+
+    this.$$(".tabs button").forEach((b) => {
+      const n = +b.dataset.tab;
+      const t = String(this._val(TIME("start_" + n)) || "").slice(0, 5);
+      b.textContent = t;
+      b.setAttribute("aria-label", `Abschnitt ${n} ab ${t}${n === lauf ? ", läuft gerade" : ""}`);
+      b.setAttribute("aria-pressed", n === tab);
+      b.classList.toggle("lauf", n === lauf);
+    });
+    this.$$("[data-abschnitt]").forEach((d) => (d.hidden = +d.dataset.abschnitt !== tab));
+    this.$$("[data-art]").forEach((b) => b.setAttribute("aria-pressed", this._val(SEL("art_" + b.dataset.art)) === b.dataset.v));
+    this.$$("[data-nurfest]").forEach((d) => (d.hidden = this._val(SEL("art_" + d.dataset.nurfest)) !== "Fester Wert"));
+  }
+
+  _regeln(m, pv, akku) {
+    const ein = this._val(NUM("pv_min"));
+    const aus = Math.min(ein, this._val(NUM("pv_aus")));
+    const von = minuten(this._val(TIME("pv_von")));
+    const bis = minuten(this._val(TIME("pv_bis")));
+    const gilt = von === bis || (von < bis ? m >= von && m < bis : m >= von || m < bis);
+    const frei = (this._st(`input_boolean.${P}pv_freigabe`) || {}).state === "on";
+    const max = Math.max(400, ein * 2, (pv || 0) * 1.1);
+    const pz = (v) => `${clamp(0, 100, (v / max) * 100)}%`;
+    this.$("b_pv").style.width = pz(pv || 0);
+    this.$("m_ein").style.left = this.$("t_ein").style.left = pz(ein);
+    this.$("m_aus").style.left = this.$("t_aus").style.left = pz(aus);
+    this.$("m_ein").hidden = this.$("t_ein").hidden = ein <= 0;
+    this.$("m_aus").hidden = ein <= 0 || aus <= 0;
+    this.$("t_aus").hidden = ein <= 0 || aus / max < 0.12;
+    this.$("t_ein").textContent = `ein ab ${ein} W`;
+    this.$("t_aus").textContent = `aus ${aus}`;
+    this.$("r_pv").textContent = ein <= 0 ? "Prüfung aus"
+      : !gilt ? `gilt erst ab ${pad(Math.floor(von / 60))}:${pad(von % 60)}`
+      : frei ? "genug Sonne" : "zu wenig Sonne";
+
+    const min = this._val(NUM("akku_min"));
+    const gesperrt = (this._st(`input_boolean.${P}akkusperre`) || {}).state === "on";
+    this.$("b_akku").style.width = `${clamp(0, 100, akku || 0)}%`;
+    this.$("m_min").style.left = `${min}%`;
+    const t = this.$("t_min");
+    t.textContent = `nicht unter ${min} %`;
+    t.className = min > 60 ? "li" : "";
+    t.style.left = `${min}%`;
+    this.$("r_akku").textContent = gesperrt ? `gesperrt bis ${Math.min(100, min + this._val(NUM("akku_hysterese")))} %` : "Akku frei";
+  }
+
+  _szene(jetzt, pv, akku, netz, ab) {
+    const h = jetzt.getHours() + jetzt.getMinutes() / 60;
+    const sonne = this._st("sun.sun");
+    let el = Math.sin(((h - 6) / 12) * Math.PI) * 30;
+    if (sonne && Number.isFinite(sonne.attributes.elevation)) el = sonne.attributes.elevation;
+    const tag = clamp(0, 1, (el + 6) / 12);
+    const rgb = (c) => `rgb(${c.join(",")})`;
+    this.$("sky").setAttribute("fill", rgb(himmel(el)));
+    this.$("huegel").setAttribute("fill", rgb(mix([38, 54, 66], [150, 187, 140], tag)));
+    this.$("boden").setAttribute("fill", rgb(mix([28, 42, 50], [112, 155, 104], tag)));
+    this.$("baum").setAttribute("fill", rgb(mix([34, 60, 58], [84, 135, 88], tag)));
+    this.$("fenster").setAttribute("fill", el < 3 ? "#ffd479" : "#9fc0d3");
+    this.$("sterne").style.opacity = clamp(0, 0.9, -el / 8);
+    const nacht = el < -3;
+    const sx = nacht ? 150 : 82 + clamp(0, 1, (h - 7) / 11) * 104;
+    const sy = nacht ? 34 : clamp(28, 128, 112 - el * 3.4);
+    this.$("sonne").style.transform = `translate(${sx}px,${sy}px)`;
+    this.$("scheibe").setAttribute("fill", nacht ? "#e8ecf4" : "#ffc53d");
+    const trueb = !nacht && el > 0 && pv !== null && pv < Math.max(80, this._val(NUM("pv_min")));
+    this.$("wolke").style.transform = `translate(${sx + 8}px,${sy + 8}px)`;
+    this.$("wolke").style.opacity = trueb ? 1 : 0;
+
+    const ph = 24 * clamp(0, 1, (akku || 0) / 100);
+    const peg = this.$("pegel");
+    peg.setAttribute("height", ph);
+    peg.setAttribute("y", 150 - ph);
+    peg.setAttribute("fill", akku !== null && akku <= this._val(NUM("akku_min")) ? "#e5735c" : "#4fc3a8");
+
+    const fl = (id, p, rw) => {
+      const e = this.$(id);
+      const v = Math.abs(p || 0);
+      e.classList.toggle("aus", v < 5);
+      e.classList.toggle("rw", !!rw);
+      e.style.setProperty("--t", `${clamp(0.3, 1.6, 1.7 - v / 420).toFixed(1)}s`);
+    };
+    fl("f_pv", pv);
+    fl("f_haus", ab);
+    fl("f_netz", netz, netz < 0);
+    this.$("f_netz").style.stroke = netz < 0 ? "var(--rueck)" : "var(--netz)";
+  }
+}
+
+if (!customElements.get("einspeisung-card")) {
+  customElements.define("einspeisung-card", EinspeisungCard);
+  window.customCards = window.customCards || [];
+  window.customCards.push({
+    type: "einspeisung-card",
+    name: "Einspeisung Anker E1600",
+    description: "Energiefluss, Betriebsart, Zeitplan und Akkuschutz",
+    preview: true,
+  });
+  console.info(`einspeisung-card ${VERSION}`);
+}

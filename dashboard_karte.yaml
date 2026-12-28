@@ -1,0 +1,7 @@
+# Nur nötig, wenn du die Karte nicht über die Oberfläche hinzufügst.
+type: custom:einspeisung-card
+netz: sensor.shelly_gesamtleistung       # ANPASSEN: Shelly Gesamtleistung
+pv: sensor.solarbank_solarleistung       # ANPASSEN: Solarleistung
+akku: sensor.solarbank_ladestand         # ANPASSEN: Ladestand
+vorgabe: number.system_lastvorgabe       # ANPASSEN: Lastvorgabe
+schalter: switch.erlaube_leistungsabgabe # ANPASSEN: Schalter Leistungsabgabe

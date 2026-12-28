@@ -1,0 +1,443 @@
+# ======================================================================
+# Einspeisung Anker E1600 + MI80 + Shelly Pro 3EM - Helfer
+# Version 2.0.0
+# https://github.com/tortengraeber/anker-e1600-home-assistant
+#
+# Ablage: /config/packages/anker_einspeisung.yaml
+# Hier muss NICHTS angepasst werden. Alle Werte stellst du in der
+# Oberfläche ein, die Geräte wählst du im Blueprint aus.
+# ======================================================================
+
+input_select:
+
+  einspeisung_modus:
+    name: "Betriebsart"
+    icon: mdi:solar-power-variant
+    options:
+      - "Pause"         # Automation greift nicht ein
+      - "Aus"           # Leistungsabgabe wird ausgeschaltet
+      - "Fester Wert"   # immer der feste Wert
+      - "Zeitplan"      # vier Abschnitte, siehe unten
+      - "Automatik"     # Regelung nach Shelly
+
+  einspeisung_art_1:
+    name: "Abschnitt 1: Art"
+    icon: mdi:format-list-bulleted
+    options:
+      - "Fester Wert"
+      - "Automatik"
+      - "Aus"
+
+  einspeisung_art_2:
+    name: "Abschnitt 2: Art"
+    icon: mdi:format-list-bulleted
+    options:
+      - "Fester Wert"
+      - "Automatik"
+      - "Aus"
+
+  einspeisung_art_3:
+    name: "Abschnitt 3: Art"
+    icon: mdi:format-list-bulleted
+    options:
+      - "Fester Wert"
+      - "Automatik"
+      - "Aus"
+
+  einspeisung_art_4:
+    name: "Abschnitt 4: Art"
+    icon: mdi:format-list-bulleted
+    options:
+      - "Fester Wert"
+      - "Automatik"
+      - "Aus"
+
+
+input_datetime:
+
+  # Ein Abschnitt gilt, bis der nächste beginnt (auch über Mitternacht)
+
+  einspeisung_start_1:
+    name: "Abschnitt 1: Beginn"
+    has_date: false
+    has_time: true
+    icon: mdi:clock-start
+
+  einspeisung_start_2:
+    name: "Abschnitt 2: Beginn"
+    has_date: false
+    has_time: true
+    icon: mdi:clock-start
+
+  einspeisung_start_3:
+    name: "Abschnitt 3: Beginn"
+    has_date: false
+    has_time: true
+    icon: mdi:clock-start
+
+  einspeisung_start_4:
+    name: "Abschnitt 4: Beginn"
+    has_date: false
+    has_time: true
+    icon: mdi:clock-start
+
+  # In diesem Zeitraum gilt der PV-Mindestwert. Beginn = Ende: ganztägig.
+  einspeisung_pv_von:
+    name: "PV-Mindestwert gilt ab"
+    has_date: false
+    has_time: true
+    icon: mdi:weather-sunset-up
+
+  einspeisung_pv_bis:
+    name: "PV-Mindestwert gilt bis"
+    has_date: false
+    has_time: true
+    icon: mdi:weather-sunset-down
+
+  # Intern, nicht verändern
+  einspeisung_letzter_befehl:
+    name: "Letzter Befehl an Anker"
+    has_date: true
+    has_time: true
+    icon: mdi:clock-check-outline
+
+
+input_number:
+
+  einspeisung_fest:
+    name: "Fester Wert"
+    min: 0
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:flash
+
+  einspeisung_watt_1:
+    name: "Abschnitt 1: Leistung"
+    min: 0
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:flash
+
+  einspeisung_watt_2:
+    name: "Abschnitt 2: Leistung"
+    min: 0
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:flash
+
+  einspeisung_watt_3:
+    name: "Abschnitt 3: Leistung"
+    min: 0
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:flash
+
+  einspeisung_watt_4:
+    name: "Abschnitt 4: Leistung"
+    min: 0
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:flash
+
+  # Automatik
+
+  einspeisung_ziel:
+    name: "Zielwert Netzbezug"
+    min: -200
+    max: 500
+    step: 5
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:target
+
+  einspeisung_min:
+    name: "Minimum"
+    min: 100
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-down
+
+  einspeisung_max:
+    name: "Maximum"
+    min: 100
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-up
+
+  einspeisung_toleranz:
+    name: "Toleranz"
+    min: 10
+    max: 200
+    step: 5
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:plus-minus
+
+  einspeisung_schritt:
+    name: "Größte Erhöhung pro Schritt"
+    min: 10
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:stairs-up
+
+  einspeisung_abstand:
+    name: "Abstand zwischen Änderungen"
+    min: 1
+    max: 30
+    step: 1
+    unit_of_measurement: "min"
+    mode: box
+    icon: mdi:timer-outline
+
+  # Akku
+
+  einspeisung_akku_min:
+    name: "Akku-Untergrenze"
+    min: 0
+    max: 95
+    step: 1
+    unit_of_measurement: "%"
+    mode: box
+    icon: mdi:battery-low
+
+  einspeisung_akku_hysterese:
+    name: "Wieder freigeben nach + Prozent"
+    min: 1
+    max: 50
+    step: 1
+    unit_of_measurement: "%"
+    mode: box
+    icon: mdi:battery-arrow-up
+
+  einspeisung_pv_schwelle:
+    name: "Sonnenstrom durchleiten ab"
+    min: 100
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:weather-sunny
+
+  # Mindest-PV: Einspeisung erst ab dieser Sonnenleistung (0 = nicht prüfen)
+
+  einspeisung_pv_min:
+    name: "Einspeisen erst ab PV-Leistung"
+    min: 0
+    max: 1000
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:solar-power
+
+  einspeisung_pv_aus:
+    name: "Wieder aus unter PV-Leistung"
+    min: 0
+    max: 1000
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:solar-power-variant-outline
+
+  einspeisung_pv_dauer:
+    name: "Wartezeit vor dem Umschalten"
+    min: 0
+    max: 30
+    step: 1
+    unit_of_measurement: "min"
+    mode: box
+    icon: mdi:timer-sand
+
+  # Intern, nicht verändern
+  einspeisung_pv_zaehler:
+    name: "PV-Umschaltzähler"
+    min: 0
+    max: 60
+    step: 1
+    unit_of_measurement: "min"
+    mode: box
+    icon: mdi:counter
+
+  # Intern, nicht verändern
+  einspeisung_letzter_sollwert:
+    name: "Letzter Sollwert"
+    min: 0
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:history
+
+
+input_boolean:
+
+  einspeisung_durchleiten:
+    name: "Bei Akkusperre Sonnenstrom durchleiten"
+    icon: mdi:solar-power
+
+  # Intern, nicht verändern
+  einspeisung_akkusperre:
+    name: "Akkusperre aktiv"
+    icon: mdi:battery-lock
+
+  # Intern, nicht verändern
+  einspeisung_pv_freigabe:
+    name: "PV-Leistung reicht"
+    icon: mdi:white-balance-sunny
+
+  # Intern: Startwerte für den PV-Mindestwert schon gesetzt
+  einspeisung_pv_eingerichtet:
+    name: "PV-Mindestwert eingerichtet"
+    icon: mdi:check
+
+  # Intern: merkt sich, dass die Startwerte schon gesetzt wurden
+  einspeisung_eingerichtet:
+    name: "Einspeisung eingerichtet"
+    icon: mdi:check
+
+
+input_text:
+
+  einspeisung_status:
+    name: "Status"
+    max: 255
+    icon: mdi:information-outline
+
+
+# Startwerte: werden beim ersten Start automatisch einmal gesetzt.
+# Von Hand gestartet setzt das Skript alles wieder darauf zurück.
+script:
+
+  einspeisung_startwerte:
+    alias: "Einspeisung: Startwerte setzen"
+    icon: mdi:restore
+    sequence:
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.einspeisung_modus
+        data:
+          option: "Pause"
+
+      - repeat:
+          for_each:
+            - { name: fest, wert: 200 }
+            - { name: watt_1, wert: 200 }
+            - { name: watt_2, wert: 150 }
+            - { name: watt_3, wert: 250 }
+            - { name: watt_4, wert: 100 }
+            - { name: ziel, wert: 30 }
+            - { name: min, wert: 100 }
+            - { name: max, wert: 800 }
+            - { name: toleranz, wert: 20 }
+            - { name: schritt, wert: 100 }
+            - { name: abstand, wert: 2 }
+            - { name: akku_min, wert: 15 }
+            - { name: akku_hysterese, wert: 5 }
+            - { name: pv_schwelle, wert: 150 }
+          sequence:
+            - action: input_number.set_value
+              target:
+                entity_id: "input_number.einspeisung_{{ repeat.item.name }}"
+              data:
+                value: "{{ repeat.item.wert }}"
+
+      - repeat:
+          for_each:
+            - { nr: 1, beginn: "06:00:00", art: "Fester Wert" }
+            - { nr: 2, beginn: "09:00:00", art: "Automatik" }
+            - { nr: 3, beginn: "17:00:00", art: "Fester Wert" }
+            - { nr: 4, beginn: "22:00:00", art: "Fester Wert" }
+          sequence:
+            - action: input_datetime.set_datetime
+              target:
+                entity_id: "input_datetime.einspeisung_start_{{ repeat.item.nr }}"
+              data:
+                time: "{{ repeat.item.beginn }}"
+            - action: input_select.select_option
+              target:
+                entity_id: "input_select.einspeisung_art_{{ repeat.item.nr }}"
+              data:
+                option: "{{ repeat.item.art }}"
+
+      - action: input_boolean.turn_on
+        target:
+          entity_id:
+            - input_boolean.einspeisung_durchleiten
+            - input_boolean.einspeisung_eingerichtet
+
+      - action: script.einspeisung_pv_startwerte
+
+  einspeisung_pv_startwerte:
+    alias: "Einspeisung: Startwerte PV-Mindestwert setzen"
+    icon: mdi:restore
+    sequence:
+      - repeat:
+          for_each:
+            - { name: pv_min, wert: 150 }
+            - { name: pv_aus, wert: 50 }
+            - { name: pv_dauer, wert: 1 }
+          sequence:
+            - action: input_number.set_value
+              target:
+                entity_id: "input_number.einspeisung_{{ repeat.item.name }}"
+              data:
+                value: "{{ repeat.item.wert }}"
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.einspeisung_pv_von
+        data:
+          time: "08:00:00"
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.einspeisung_pv_bis
+        data:
+          time: "19:00:00"
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.einspeisung_pv_eingerichtet
+
+
+automation:
+
+  # Für alle, die eine Version ohne PV-Mindestwert eingerichtet hatten
+  - id: einspeisung_pv_erststart
+    alias: "Einspeisung: Startwerte PV-Mindestwert beim ersten Start"
+    triggers:
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - condition: state
+        entity_id: input_boolean.einspeisung_eingerichtet
+        state: "on"
+      - condition: state
+        entity_id: input_boolean.einspeisung_pv_eingerichtet
+        state: "off"
+    actions:
+      - action: script.einspeisung_pv_startwerte
+
+  - id: einspeisung_erststart
+    alias: "Einspeisung: Startwerte beim ersten Start"
+    triggers:
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - condition: state
+        entity_id: input_boolean.einspeisung_eingerichtet
+        state: "off"
+    actions:
+      - action: script.einspeisung_startwerte

@@ -6,7 +6,7 @@ blueprint:
     und wieder ein, wenn er um die Hysterese darüber liegt.
     Zeitfenster und Schwelle sind konfigurierbar.
   domain: automation
-  source_url: https://github.com/tortengraeber/anker-e1600-home-assistant/blob/main/blueprints/automation/anker/mindestladung_v7.yaml
+  source_url: https://github.com/tortengraeber/anker-e1600-home-assistant/blob/main/v1/blueprints/automation/anker/mindestladung_v7.yaml
   homeassistant:
     min_version: "2024.10.0"
   input:

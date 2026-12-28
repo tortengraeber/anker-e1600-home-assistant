@@ -1,0 +1,111 @@
+type: vertical-stack
+cards:
+  - type: entities
+    title: Einspeisung
+    entities:
+      - type: simple-entity
+        entity: input_text.einspeisung_status
+        name: "Status"
+      - entity: input_select.einspeisung_modus
+        name: Betriebsart
+  - type: conditional
+    conditions:
+      - condition: state
+        entity: input_select.einspeisung_modus
+        state:
+          - "Fester Wert"
+    card:
+      type: entities
+      title: Fester Wert
+      entities:
+        - entity: input_number.einspeisung_fest
+          name: "Leistung"
+  - type: conditional
+    conditions:
+      - condition: state
+        entity: input_select.einspeisung_modus
+        state:
+          - "Zeitplan"
+    card:
+      type: entities
+      title: Zeitplan
+      entities:
+        - type: section
+          label: Abschnitt 1
+        - entity: input_datetime.einspeisung_start_1
+          name: "Beginn"
+        - entity: input_select.einspeisung_art_1
+          name: "Art"
+        - entity: input_number.einspeisung_watt_1
+          name: "Leistung (bei festem Wert)"
+        - type: section
+          label: Abschnitt 2
+        - entity: input_datetime.einspeisung_start_2
+          name: "Beginn"
+        - entity: input_select.einspeisung_art_2
+          name: "Art"
+        - entity: input_number.einspeisung_watt_2
+          name: "Leistung (bei festem Wert)"
+        - type: section
+          label: Abschnitt 3
+        - entity: input_datetime.einspeisung_start_3
+          name: "Beginn"
+        - entity: input_select.einspeisung_art_3
+          name: "Art"
+        - entity: input_number.einspeisung_watt_3
+          name: "Leistung (bei festem Wert)"
+        - type: section
+          label: Abschnitt 4
+        - entity: input_datetime.einspeisung_start_4
+          name: "Beginn"
+        - entity: input_select.einspeisung_art_4
+          name: "Art"
+        - entity: input_number.einspeisung_watt_4
+          name: "Leistung (bei festem Wert)"
+  - type: conditional
+    conditions:
+      - condition: state
+        entity: input_select.einspeisung_modus
+        state:
+          - "Automatik"
+          - "Zeitplan"
+    card:
+      type: entities
+      title: Automatik
+      entities:
+        - entity: input_number.einspeisung_ziel
+          name: "Zielwert Netzbezug"
+        - entity: input_number.einspeisung_min
+          name: "Minimum"
+        - entity: input_number.einspeisung_max
+          name: "Maximum"
+        - entity: input_number.einspeisung_toleranz
+          name: "Toleranz"
+        - entity: input_number.einspeisung_schritt
+          name: "Größte Erhöhung pro Schritt"
+        - entity: input_number.einspeisung_abstand
+          name: "Abstand zwischen Änderungen"
+  - type: entities
+    title: PV-Mindestwert
+    entities:
+      - entity: input_number.einspeisung_pv_min
+        name: "Einspeisen erst ab"
+      - entity: input_number.einspeisung_pv_aus
+        name: "Wieder aus unter"
+      - entity: input_number.einspeisung_pv_dauer
+        name: "Wartezeit"
+      - entity: input_datetime.einspeisung_pv_von
+        name: "Gilt ab"
+      - entity: input_datetime.einspeisung_pv_bis
+        name: "Gilt bis"
+  - type: entities
+    title: Akku
+    entities:
+      - entity: input_number.einspeisung_akku_min
+        name: "Untergrenze"
+      - entity: input_number.einspeisung_akku_hysterese
+        name: "Wieder freigeben nach +"
+      - entity: input_boolean.einspeisung_durchleiten
+        name: "Bei Sperre Sonnenstrom durchleiten"
+      - entity: input_number.einspeisung_pv_schwelle
+        name: "Durchleiten ab"
