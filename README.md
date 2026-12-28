@@ -1,6 +1,6 @@
 # Anker E1600 – Einspeisung für Home Assistant
 
-**Version 2.0.0** · [Änderungen](CHANGELOG.md) · [MIT-Lizenz](LICENSE)
+**Version 2.1.0** · [Änderungen](CHANGELOG.md) · [MIT-Lizenz](LICENSE)
 
 Steuert die Einspeisung einer Balkon-PV mit Anker Solarbank E1600,
 Wechselrichter MI80 und Shelly Pro 3EM. Alle Werte stellst du in der Oberfläche
@@ -21,6 +21,7 @@ regulation). Documentation and UI are in German.*
 ## Funktionen
 
 - Fester Wert, Zeitplan mit vier Abschnitten oder Automatik nach Smartmeter
+- Eigener Zielwert, Minimum und Maximum für jeden Automatik-Abschnitt
 - PV-Mindestwert mit zwei Schwellen, Wartezeit und Zeitraum
 - Akkuschutz mit Untergrenze, auf Wunsch wird Sonnenstrom durchgeleitet
 - Mindestabstände zum Schutz von Anker-Cloud und Akku
@@ -103,7 +104,7 @@ Schalter oder dieselbe Vorgabe ändern.
 1. Im eigenen Profil (unten links auf den Namen) den „Erweiterten Modus“
    einschalten, falls der nächste Menüpunkt fehlt.
 2. Einstellungen > Dashboards > Drei-Punkte-Menü > Ressourcen > Ressource
-   hinzufügen. URL: `/local/einspeisung-card.js?v=2.0.0`, Typ: JavaScript-Modul.
+   hinzufügen. URL: `/local/einspeisung-card.js?v=2.1.0`, Typ: JavaScript-Modul.
 3. Browser oder App neu laden.
 4. Dashboard > Bearbeiten > Karte hinzufügen > „Einspeisung Anker E1600“.
    Dieselben fünf Entitäten wie in Schritt 6 auswählen und speichern.
@@ -145,6 +146,10 @@ Fehlt die Karte in der Auswahl: Karte „Manuell“ wählen und den Inhalt von
 Ein Abschnitt gilt, bis der nächste beginnt, auch über Mitternacht. Wer weniger
 als vier braucht, gibt zwei Abschnitten dieselben Werte.
 
+Ein Abschnitt mit Automatik hat eigene Werte für Zielwert, Minimum und Maximum. Sie
+sind unabhängig von denen der Betriebsart Automatik. Toleranz, größte Erhöhung und
+Abstand gelten für alle gemeinsam.
+
 PV-Mindestwert und Akku-Untergrenze gelten in allen drei Einspeise-Arten.
 
 ## Einstellungen und Startwerte
@@ -159,6 +164,7 @@ Alles ist im Dashboard einstellbar und bleibt nach einem Neustart erhalten.
 | Abschnitt 2 | 09:00, Automatik | |
 | Abschnitt 3 | 17:00, 250 W | |
 | Abschnitt 4 | 22:00, 100 W | |
+| Automatik je Abschnitt | 30 / 100 / 800 W | Zielwert / Minimum / Maximum |
 | **Automatik** | | |
 | Zielwert Netzbezug | 30 W | so viel soll aus dem Netz kommen |
 | Minimum / Maximum | 100 / 800 W | Grenzen der Einspeisung |
@@ -175,6 +181,9 @@ Alles ist im Dashboard einstellbar und bleibt nach einem Neustart erhalten.
 | Wieder freigeben nach + | 5 % | also wieder ab 20 % |
 | Bei Sperre Sonnenstrom durchleiten | an | gibt höchstens ab, was die Sonne liefert |
 | Durchleiten ab | 150 W | |
+
+Das Skript „Einspeisung: Automatik-Werte in alle Abschnitte kopieren“ überträgt die
+Werte der Betriebsart Automatik in alle vier Abschnitte.
 
 Das Skript „Einspeisung: Startwerte setzen“ setzt alles zurück und schaltet auf
 „Pause“.

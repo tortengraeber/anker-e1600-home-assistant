@@ -4,7 +4,7 @@ blueprint:
     Steuert Leistungsabgabe und Einspeisevorgabe einer Anker Solarbank E1600.
     Alle Werte kommen aus dem Paket "anker_einspeisung.yaml" und werden in der
     Oberfläche eingestellt. Hier nur die fünf Geräte-Entitäten auswählen.
-    Version 2.0.0
+    Version 2.1.0
   domain: automation
   source_url: https://github.com/tortengraeber/anker-e1600-home-assistant/blob/main/blueprints/automation/anker/anker_einspeisung.yaml
   homeassistant:
@@ -88,6 +88,18 @@ triggers:
       - input_number.einspeisung_ziel
       - input_number.einspeisung_min
       - input_number.einspeisung_max
+      - input_number.einspeisung_ziel_1
+      - input_number.einspeisung_min_1
+      - input_number.einspeisung_max_1
+      - input_number.einspeisung_ziel_2
+      - input_number.einspeisung_min_2
+      - input_number.einspeisung_max_2
+      - input_number.einspeisung_ziel_3
+      - input_number.einspeisung_min_3
+      - input_number.einspeisung_max_3
+      - input_number.einspeisung_ziel_4
+      - input_number.einspeisung_min_4
+      - input_number.einspeisung_max_4
       - input_number.einspeisung_akku_min
       - input_number.einspeisung_akku_hysterese
       - input_number.einspeisung_pv_schwelle
@@ -139,6 +151,9 @@ actions:
         {{ states('input_number.einspeisung_watt_' ~ abschnitt
                   if modus == 'Zeitplan' else 'input_number.einspeisung_fest')
            | float(0) }}
+
+      # Automatik im Zeitplan nutzt die Werte ihres Abschnitts
+      zusatz: "{{ '_' ~ abschnitt if modus == 'Zeitplan' else '' }}"
 
       titel: "{{ 'Zeitplan ' ~ abschnitt ~ ', ' ~ art if modus == 'Zeitplan' else art }}"
 
@@ -253,9 +268,9 @@ actions:
       geraet_min: "{{ [100, state_attr(nummer, 'min') | float(100)] | max }}"
       geraet_max: "{{ [800, state_attr(nummer, 'max') | float(800)] | min }}"
       grenze_max: >
-        {{ [geraet_min, [geraet_max, states('input_number.einspeisung_max') | float(800)] | min] | max }}
+        {{ [geraet_min, [geraet_max, states('input_number.einspeisung_max' ~ zusatz) | float(800)] | min] | max }}
       grenze_min: >
-        {{ [grenze_max, [geraet_min, states('input_number.einspeisung_min') | float(100)] | max] | min }}
+        {{ [grenze_max, [geraet_min, states('input_number.einspeisung_min' ~ zusatz) | float(100)] | max] | min }}
 
       # Sonnenstrom reicht zum Durchleiten? Läuft die Abgabe schon,
       # gilt eine um 50 W niedrigere Schwelle.
@@ -322,7 +337,7 @@ actions:
           {{ [grenze_min, [grenze_max, ist] | min] | max }}
         {% else %}
           {% set abw = (werte | sum) / (werte | length)
-                       - states('input_number.einspeisung_ziel') | float(30) %}
+                       - states('input_number.einspeisung_ziel' ~ zusatz) | float(30) %}
           {% set hoch = states('input_number.einspeisung_schritt') | float(100) %}
           {% if abw | abs <= states('input_number.einspeisung_toleranz') | float(20) %}
             {% set neu = ist %}

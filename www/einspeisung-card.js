@@ -2,10 +2,10 @@
  * Einspeisung-Karte für Home Assistant
  * Gehört zum Paket "anker_einspeisung.yaml" (Anker E1600 + MI80 + Shelly Pro 3EM)
  * Ablage: /config/www/einspeisung-card.js
- * Ressource: /local/einspeisung-card.js?v=2.0.0 (JavaScript-Modul)
+ * Ressource: /local/einspeisung-card.js?v=2.1.0 (JavaScript-Modul)
  * https://github.com/tortengraeber/anker-e1600-home-assistant (MIT)
  */
-const VERSION = "2.0.0";
+const VERSION = "2.1.0";
 const P = "einspeisung_";
 const NUM = (k) => `input_number.${P}${k}`;
 const TIME = (k) => `input_datetime.${P}${k}`;
@@ -158,6 +158,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 details{border:0}
 summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:14px;color:var(--akz);cursor:pointer;list-style:none}
 summary::-webkit-details-marker{display:none}
+summary span{margin-right:auto}
 summary ha-icon{--mdc-icon-size:20px;transition:transform .2s}
 details[open] summary ha-icon{transform:rotate(180deg)}
 .schalter{position:relative;width:50px;height:30px;border-radius:15px;background:color-mix(in srgb,var(--txt) 26%,transparent);flex:none;transition:background .2s}
@@ -381,16 +382,19 @@ class EinspeisungCard extends HTMLElement {
                   .map((a) => `<button type="button" data-art="${n}" data-v="${a}">${a}</button>`).join("")}</div>
                 ${zeit(TIME("start_" + n), "Beginn")}
                 <div data-nurfest="${n}">${step(NUM("watt_" + n), "Leistung", "W")}</div>
+                <div data-nurauto="${n}">${step(NUM("ziel_" + n), "Zielwert Netzbezug", "W")}${step(NUM("min_" + n), "Mindestens einspeisen", "W")}${step(NUM("max_" + n), "Höchstens einspeisen", "W")}</div>
               </div>`
             ).join("")}
           </div>
 
           <div class="panel" id="p_auto">
-            <div id="autoform">
+            <div id="autowerte">
               ${step(NUM("ziel"), "Zielwert Netzbezug", "W")}
               ${step(NUM("min"), "Mindestens einspeisen", "W")}
               ${step(NUM("max"), "Höchstens einspeisen", "W")}
-              ${mehr("Feineinstellung", step(NUM("toleranz"), "Toleranz", "W") + step(NUM("schritt"), "Größte Erhöhung pro Schritt", "W") + step(NUM("abstand"), "Abstand zwischen Änderungen", "min"))}
+            </div>
+            <div>
+              ${mehr(`Feineinstellung<span id="f_alle">&nbsp;für alle Abschnitte</span>`, step(NUM("toleranz"), "Toleranz", "W") + step(NUM("schritt"), "Größte Erhöhung pro Schritt", "W") + step(NUM("abstand"), "Abstand zwischen Änderungen", "min"))}
             </div>
           </div>
         </div>
@@ -475,12 +479,12 @@ class EinspeisungCard extends HTMLElement {
   _sync() {
     if (!this._hass || !this._config) return;
     if (!this.$) this._bau();
-    const fehlt = !this._st(MODUS) || !this._st(NUM("pv_min"));
+    const fehlt = !this._st(MODUS) || !this._st(NUM("pv_min")) || !this._st(NUM("ziel_1"));
     this.$("fehlt").hidden = !fehlt;
     this.$("alles").hidden = fehlt;
     if (fehlt) {
       this.$("fehlt").textContent =
-        "Die Helfer der Einspeisung fehlen. Lege anker_einspeisung.yaml in /config/packages ab und starte Home Assistant neu.";
+        "Die Helfer der Einspeisung fehlen oder sind veraltet. Lege anker_einspeisung.yaml in /config/packages ab und starte Home Assistant neu.";
       return;
     }
     const jetzt = this._jetzt ? this._jetzt() : new Date();
@@ -531,6 +535,9 @@ class EinspeisungCard extends HTMLElement {
     this.$$("[data-panel]").forEach((p) => (p.hidden = p.dataset.panel !== modus));
     const artVon = (n) => this._val(SEL("art_" + n));
     this.$("p_auto").hidden = !(modus === "Automatik" || (modus === "Zeitplan" && artVon(this._aktTab(m)) === "Automatik"));
+
+    this.$("autowerte").hidden = modus !== "Automatik";
+    this.$("f_alle").hidden = modus !== "Zeitplan";
 
     // Felder
     this.$$("[data-num]").forEach((s) => {
@@ -605,6 +612,7 @@ class EinspeisungCard extends HTMLElement {
     this.$$("[data-abschnitt]").forEach((d) => (d.hidden = +d.dataset.abschnitt !== tab));
     this.$$("[data-art]").forEach((b) => b.setAttribute("aria-pressed", this._val(SEL("art_" + b.dataset.art)) === b.dataset.v));
     this.$$("[data-nurfest]").forEach((d) => (d.hidden = this._val(SEL("art_" + d.dataset.nurfest)) !== "Fester Wert"));
+    this.$$("[data-nurauto]").forEach((d) => (d.hidden = this._val(SEL("art_" + d.dataset.nurauto)) !== "Automatik"));
   }
 
   _regeln(m, pv, akku) {

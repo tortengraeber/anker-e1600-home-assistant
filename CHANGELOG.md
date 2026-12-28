@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0 – 2026-12-28
+
+- Zeitplan: Jeder Abschnitt mit Automatik hat eigene Werte für Zielwert, Minimum
+  und Maximum. Beim Update werden die bisherigen gemeinsamen Werte übernommen.
+- Neues Skript, das die Automatik-Werte in alle Abschnitte kopiert
+
 ## 2.0.0 – 2026-12-28
 
 Neu aufgebaut: ein Blueprint statt drei. Version 1 liegt im Ordner `v1` und kann

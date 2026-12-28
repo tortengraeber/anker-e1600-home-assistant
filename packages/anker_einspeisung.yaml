@@ -1,6 +1,6 @@
 # ======================================================================
 # Einspeisung Anker E1600 + MI80 + Shelly Pro 3EM - Helfer
-# Version 2.0.0
+# Version 2.1.0
 # https://github.com/tortengraeber/anker-e1600-home-assistant
 #
 # Ablage: /config/packages/anker_einspeisung.yaml
@@ -205,6 +205,116 @@ input_number:
     mode: box
     icon: mdi:timer-outline
 
+  # Automatik im Zeitplan: eigene Werte je Abschnitt
+
+  einspeisung_ziel_1:
+    name: "Abschnitt 1: Zielwert Netzbezug"
+    min: -200
+    max: 500
+    step: 5
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:target
+
+  einspeisung_min_1:
+    name: "Abschnitt 1: Minimum"
+    min: 100
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-down
+
+  einspeisung_max_1:
+    name: "Abschnitt 1: Maximum"
+    min: 100
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-up
+
+  einspeisung_ziel_2:
+    name: "Abschnitt 2: Zielwert Netzbezug"
+    min: -200
+    max: 500
+    step: 5
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:target
+
+  einspeisung_min_2:
+    name: "Abschnitt 2: Minimum"
+    min: 100
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-down
+
+  einspeisung_max_2:
+    name: "Abschnitt 2: Maximum"
+    min: 100
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-up
+
+  einspeisung_ziel_3:
+    name: "Abschnitt 3: Zielwert Netzbezug"
+    min: -200
+    max: 500
+    step: 5
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:target
+
+  einspeisung_min_3:
+    name: "Abschnitt 3: Minimum"
+    min: 100
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-down
+
+  einspeisung_max_3:
+    name: "Abschnitt 3: Maximum"
+    min: 100
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-up
+
+  einspeisung_ziel_4:
+    name: "Abschnitt 4: Zielwert Netzbezug"
+    min: -200
+    max: 500
+    step: 5
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:target
+
+  einspeisung_min_4:
+    name: "Abschnitt 4: Minimum"
+    min: 100
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-down
+
+  einspeisung_max_4:
+    name: "Abschnitt 4: Maximum"
+    min: 100
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-up
+
   # Akku
 
   einspeisung_akku_min:
@@ -305,6 +415,11 @@ input_boolean:
     name: "PV-Mindestwert eingerichtet"
     icon: mdi:check
 
+  # Intern: Automatik-Werte je Abschnitt schon gesetzt
+  einspeisung_abschnitte_eingerichtet:
+    name: "Automatik-Werte je Abschnitt eingerichtet"
+    icon: mdi:check
+
   # Intern: merkt sich, dass die Startwerte schon gesetzt wurden
   einspeisung_eingerichtet:
     name: "Einspeisung eingerichtet"
@@ -381,6 +496,29 @@ script:
             - input_boolean.einspeisung_eingerichtet
 
       - action: script.einspeisung_pv_startwerte
+      - action: script.einspeisung_abschnitt_startwerte
+
+  # Übernimmt die Werte der Betriebsart Automatik in alle vier Abschnitte
+  einspeisung_abschnitt_startwerte:
+    alias: "Einspeisung: Automatik-Werte in alle Abschnitte kopieren"
+    icon: mdi:content-copy
+    sequence:
+      - repeat:
+          for_each: [1, 2, 3, 4]
+          sequence:
+            - variables:
+                nr: "{{ repeat.item }}"
+            - repeat:
+                for_each: ["ziel", "min", "max"]
+                sequence:
+                  - action: input_number.set_value
+                    target:
+                      entity_id: "input_number.einspeisung_{{ repeat.item }}_{{ nr }}"
+                    data:
+                      value: "{{ states('input_number.einspeisung_' ~ repeat.item) | float }}"
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.einspeisung_abschnitte_eingerichtet
 
   einspeisung_pv_startwerte:
     alias: "Einspeisung: Startwerte PV-Mindestwert setzen"
@@ -429,6 +567,22 @@ automation:
         state: "off"
     actions:
       - action: script.einspeisung_pv_startwerte
+
+  # Für alle, die eine Version vor 2.1.0 eingerichtet hatten
+  - id: einspeisung_abschnitt_erststart
+    alias: "Einspeisung: Automatik-Werte je Abschnitt beim ersten Start"
+    triggers:
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - condition: state
+        entity_id: input_boolean.einspeisung_eingerichtet
+        state: "on"
+      - condition: state
+        entity_id: input_boolean.einspeisung_abschnitte_eingerichtet
+        state: "off"
+    actions:
+      - action: script.einspeisung_abschnitt_startwerte
 
   - id: einspeisung_erststart
     alias: "Einspeisung: Startwerte beim ersten Start"

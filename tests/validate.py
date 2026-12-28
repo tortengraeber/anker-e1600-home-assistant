@@ -384,6 +384,46 @@ automation t:
     await tick(300)
     ck("Anker offline", [])
     st.async_set(SW, "on")
+    # Eigene Automatik-Werte je Abschnitt
+    feed = lambda: int(float(st.get(NU).state))
+    await num("ziel", 40)
+    await num("max", 700)
+    await h.services.async_call(
+        "script", "einspeisung_abschnitt_startwerte", blocking=True
+    )
+    await settle()
+    ck(
+        "Werte in Abschnitte kopiert",
+        ["40.0", "100.0", "700.0"] * 4,
+        [
+            st.get(f"input_number.{P}{k}_{i}").state
+            for i in range(1, 5)
+            for k in ("ziel", "min", "max")
+        ],
+    )
+    await num("ziel", 30)
+    await num("max", 800)
+    for i, (ziel, lo, hi) in enumerate([(0, 100, 300), (100, 100, 800)], 2):
+        await num(f"ziel_{i}", ziel)
+        await num(f"min_{i}", lo)
+        await num(f"max_{i}", hi)
+        await sel(f"art_{i}", "Automatik")
+    await num("schritt", 800)
+    world(400, 60, 300)
+    await sel("modus", "Zeitplan")
+    for stunde, soll in ((10, 300), (18, 700)):
+        await until(stunde, 0)
+        st.async_set(NU, "400", {"min": 100, "max": 800})
+        world(400, 60, 300)
+        await tick(300)
+        ck(f"Automatik-Abschnitt {stunde} Uhr", soll, feed())
+    st.async_set(NU, "400", {"min": 100, "max": 800})
+    await sel("modus", "Automatik")
+    world(400, 60, 300)
+    await tick(300)
+    ck("Betriebsart Automatik mit eigenen Werten", 770, feed())
+    await num("schritt", 100)
+    calls.clear()
     await sel("modus", "Aus")
     ck("Aus", ["aus"])
     # Tag mit wechselnder Last, 1-min-Schritte, Anker reagiert im nächsten Schritt

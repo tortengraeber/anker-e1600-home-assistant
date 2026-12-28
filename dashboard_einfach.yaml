@@ -38,6 +38,12 @@ cards:
           name: "Art"
         - entity: input_number.einspeisung_watt_1
           name: "Leistung (bei festem Wert)"
+        - entity: input_number.einspeisung_ziel_1
+          name: "Zielwert (bei Automatik)"
+        - entity: input_number.einspeisung_min_1
+          name: "Minimum (bei Automatik)"
+        - entity: input_number.einspeisung_max_1
+          name: "Maximum (bei Automatik)"
         - type: section
           label: Abschnitt 2
         - entity: input_datetime.einspeisung_start_2
@@ -46,6 +52,12 @@ cards:
           name: "Art"
         - entity: input_number.einspeisung_watt_2
           name: "Leistung (bei festem Wert)"
+        - entity: input_number.einspeisung_ziel_2
+          name: "Zielwert (bei Automatik)"
+        - entity: input_number.einspeisung_min_2
+          name: "Minimum (bei Automatik)"
+        - entity: input_number.einspeisung_max_2
+          name: "Maximum (bei Automatik)"
         - type: section
           label: Abschnitt 3
         - entity: input_datetime.einspeisung_start_3
@@ -54,6 +66,12 @@ cards:
           name: "Art"
         - entity: input_number.einspeisung_watt_3
           name: "Leistung (bei festem Wert)"
+        - entity: input_number.einspeisung_ziel_3
+          name: "Zielwert (bei Automatik)"
+        - entity: input_number.einspeisung_min_3
+          name: "Minimum (bei Automatik)"
+        - entity: input_number.einspeisung_max_3
+          name: "Maximum (bei Automatik)"
         - type: section
           label: Abschnitt 4
         - entity: input_datetime.einspeisung_start_4
@@ -62,13 +80,18 @@ cards:
           name: "Art"
         - entity: input_number.einspeisung_watt_4
           name: "Leistung (bei festem Wert)"
+        - entity: input_number.einspeisung_ziel_4
+          name: "Zielwert (bei Automatik)"
+        - entity: input_number.einspeisung_min_4
+          name: "Minimum (bei Automatik)"
+        - entity: input_number.einspeisung_max_4
+          name: "Maximum (bei Automatik)"
   - type: conditional
     conditions:
       - condition: state
         entity: input_select.einspeisung_modus
         state:
           - "Automatik"
-          - "Zeitplan"
     card:
       type: entities
       title: Automatik
@@ -79,6 +102,17 @@ cards:
           name: "Minimum"
         - entity: input_number.einspeisung_max
           name: "Maximum"
+  - type: conditional
+    conditions:
+      - condition: state
+        entity: input_select.einspeisung_modus
+        state:
+          - "Automatik"
+          - "Zeitplan"
+    card:
+      type: entities
+      title: Automatik: Feineinstellung
+      entities:
         - entity: input_number.einspeisung_toleranz
           name: "Toleranz"
         - entity: input_number.einspeisung_schritt
