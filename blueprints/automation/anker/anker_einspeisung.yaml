@@ -3,8 +3,8 @@ blueprint:
   description: >
     Steuert Leistungsabgabe und Einspeisevorgabe einer Anker Solarbank E1600.
     Alle Werte kommen aus dem Paket "anker_einspeisung.yaml" und werden in der
-    Oberfläche eingestellt. Hier nur die fünf Geräte-Entitäten auswählen.
-    Version 2.1.0
+    Oberfläche eingestellt. Hier nur die Geräte-Entitäten auswählen.
+    Version 2.2.0
   domain: automation
   source_url: https://github.com/tortengraeber/anker-e1600-home-assistant/blob/main/blueprints/automation/anker/anker_einspeisung.yaml
   homeassistant:
@@ -50,6 +50,17 @@ blueprint:
     vorgabe:
       name: Einspeisevorgabe / Lastvorgabe
       description: Zahlen-Entität in W, mit der die Ausgangsleistung eingestellt wird.
+      selector:
+        entity:
+          filter:
+            domain: number
+
+    ladeprio_nummer:
+      name: Ladeprioritätslimit (optional)
+      description: >
+        Zahlen-Entität in %. Ohne Auswahl wird das Limit nicht verändert. Beim
+        ersten Mal wird der aktuelle Wert von Anker übernommen.
+      default: ""
       selector:
         entity:
           filter:
@@ -109,6 +120,20 @@ triggers:
       - input_datetime.einspeisung_pv_von
       - input_datetime.einspeisung_pv_bis
 
+  - trigger: state
+    id: ladeprio
+    to: ~
+    entity_id: input_number.einspeisung_ladeprio
+
+
+# Das erstmalige Übernehmen des Limits soll keinen neuen Durchgang auslösen
+conditions:
+
+  - condition: template
+    value_template: >
+      {{ trigger.id | default('') != 'ladeprio'
+         or is_state('input_boolean.einspeisung_ladeprio_bereit', 'on') }}
+
 
 actions:
 
@@ -156,6 +181,58 @@ actions:
       zusatz: "{{ '_' ~ abschnitt if modus == 'Zeitplan' else '' }}"
 
       titel: "{{ 'Zeitplan ' ~ abschnitt ~ ', ' ~ art if modus == 'Zeitplan' else art }}"
+
+
+  # ==================================================
+  # 1b) LADEPRIORITÄTSLIMIT
+  # Erst den Wert von Anker übernehmen, danach auf den
+  # eingestellten Wert halten. Nie in der Pause.
+  # ==================================================
+
+  - variables:
+      limit_nummer: !input ladeprio_nummer
+      limit_ist: "{{ states(limit_nummer) | float(-1) if limit_nummer else -1 }}"
+
+  - if:
+      - condition: template
+        value_template: "{{ limit_ist >= 0 }}"
+    then:
+      - if:
+          - condition: state
+            entity_id: input_boolean.einspeisung_ladeprio_bereit
+            state: "off"
+        then:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.einspeisung_ladeprio
+            data:
+              value: "{{ limit_ist }}"
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.einspeisung_ladeprio_bereit
+        else:
+          - if:
+              - condition: template
+                value_template: >
+                  {{ modus in ['Aus', 'Fester Wert', 'Zeitplan', 'Automatik']
+                     and is_number(states('input_number.einspeisung_ladeprio'))
+                     and states('input_number.einspeisung_ladeprio') | float != limit_ist
+                     and (trigger.id | default('') == 'ladeprio'
+                          or (as_timestamp(now()) - state_attr(
+                              'input_datetime.einspeisung_ladeprio_befehl',
+                              'timestamp') | float(0)) | abs >= 600) }}
+            then:
+              - action: input_datetime.set_datetime
+                target:
+                  entity_id: input_datetime.einspeisung_ladeprio_befehl
+                data:
+                  timestamp: "{{ as_timestamp(now()) | int }}"
+              - action: number.set_value
+                continue_on_error: true
+                target:
+                  entity_id: "{{ limit_nummer }}"
+                data:
+                  value: "{{ states('input_number.einspeisung_ladeprio') | float }}"
 
 
   # ==================================================

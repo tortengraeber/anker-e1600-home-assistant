@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.0 – 2026-12-28
+
+- Ladeprioritätslimit wieder einstellbar (fehlte seit 2.0.0). Dafür in der
+  Automation die Entität auswählen. Der aktuelle Wert von Anker wird übernommen.
+
 ## 2.1.0 – 2026-12-28
 
 - Zeitplan: Jeder Abschnitt mit Automatik hat eigene Werte für Zielwert, Minimum

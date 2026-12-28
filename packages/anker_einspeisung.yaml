@@ -1,6 +1,6 @@
 # ======================================================================
 # Einspeisung Anker E1600 + MI80 + Shelly Pro 3EM - Helfer
-# Version 2.1.0
+# Version 2.2.0
 # https://github.com/tortengraeber/anker-e1600-home-assistant
 #
 # Ablage: /config/packages/anker_einspeisung.yaml
@@ -93,6 +93,13 @@ input_datetime:
     has_date: false
     has_time: true
     icon: mdi:weather-sunset-down
+
+  # Intern, nicht verändern
+  einspeisung_ladeprio_befehl:
+    name: "Letzter Befehl Ladeprioritätslimit"
+    has_date: true
+    has_time: true
+    icon: mdi:clock-check-outline
 
   # Intern, nicht verändern
   einspeisung_letzter_befehl:
@@ -335,6 +342,15 @@ input_number:
     mode: box
     icon: mdi:battery-arrow-up
 
+  einspeisung_ladeprio:
+    name: "Ladeprioritätslimit"
+    min: 0
+    max: 100
+    step: 5
+    unit_of_measurement: "%"
+    mode: box
+    icon: mdi:battery-charging-high
+
   einspeisung_pv_schwelle:
     name: "Sonnenstrom durchleiten ab"
     min: 100
@@ -409,6 +425,11 @@ input_boolean:
   einspeisung_pv_freigabe:
     name: "PV-Leistung reicht"
     icon: mdi:white-balance-sunny
+
+  # Intern: Ladeprioritätslimit wurde einmal von Anker übernommen
+  einspeisung_ladeprio_bereit:
+    name: "Ladeprioritätslimit übernommen"
+    icon: mdi:check
 
   # Intern: Startwerte für den PV-Mindestwert schon gesetzt
   einspeisung_pv_eingerichtet:

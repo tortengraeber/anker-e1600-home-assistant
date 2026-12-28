@@ -1,6 +1,6 @@
 # Anker E1600 – Einspeisung für Home Assistant
 
-**Version 2.1.0** · [Änderungen](CHANGELOG.md) · [MIT-Lizenz](LICENSE)
+**Version 2.2.0** · [Änderungen](CHANGELOG.md) · [MIT-Lizenz](LICENSE)
 
 Steuert die Einspeisung einer Balkon-PV mit Anker Solarbank E1600,
 Wechselrichter MI80 und Shelly Pro 3EM. Alle Werte stellst du in der Oberfläche
@@ -23,6 +23,7 @@ regulation). Documentation and UI are in German.*
 - Fester Wert, Zeitplan mit vier Abschnitten oder Automatik nach Smartmeter
 - Eigener Zielwert, Minimum und Maximum für jeden Automatik-Abschnitt
 - PV-Mindestwert mit zwei Schwellen, Wartezeit und Zeitraum
+- Ladeprioritätslimit der Solarbank einstellbar
 - Akkuschutz mit Untergrenze, auf Wunsch wird Sonnenstrom durchgeleitet
 - Mindestabstände zum Schutz von Anker-Cloud und Akku
 - Karte mit Energiefluss, Tagesleiste, hellem und dunklem Design
@@ -82,7 +83,7 @@ einmalig gesetzt, die Betriebsart steht auf „Pause“.
 
 **6. Automation anlegen**
 Einstellungen > Automationen & Szenen > Blueprints > „Anker E1600 Einspeisung“ >
-Automation erstellen. Diese fünf Entitäten auswählen und speichern:
+Automation erstellen. Diese Entitäten auswählen und speichern:
 
 | Feld | Auswählen |
 |---|---|
@@ -91,6 +92,7 @@ Automation erstellen. Diese fünf Entitäten auswählen und speichern:
 | Anker Solarleistung | Solarleistung der Solarbank in W |
 | Schalter Leistungsabgabe | „Erlaube Leistungsabgabe“ |
 | Einspeisevorgabe / Lastvorgabe | „System Lastvorgabe“, früher „Einspeisevorgabe“ |
+| Ladeprioritätslimit (optional) | „Ladeprioritätslimit“ der Solarbank |
 
 Der Shelly muss bei Netzbezug **positive** und bei Einspeisung **negative** Werte
 zeigen.
@@ -104,10 +106,10 @@ Schalter oder dieselbe Vorgabe ändern.
 1. Im eigenen Profil (unten links auf den Namen) den „Erweiterten Modus“
    einschalten, falls der nächste Menüpunkt fehlt.
 2. Einstellungen > Dashboards > Drei-Punkte-Menü > Ressourcen > Ressource
-   hinzufügen. URL: `/local/einspeisung-card.js?v=2.1.0`, Typ: JavaScript-Modul.
+   hinzufügen. URL: `/local/einspeisung-card.js?v=2.2.0`, Typ: JavaScript-Modul.
 3. Browser oder App neu laden.
 4. Dashboard > Bearbeiten > Karte hinzufügen > „Einspeisung Anker E1600“.
-   Dieselben fünf Entitäten wie in Schritt 6 auswählen und speichern.
+   Dieselben ersten fünf Entitäten wie in Schritt 6 auswählen und speichern.
 
 Fehlt die Karte in der Auswahl: Karte „Manuell“ wählen und den Inhalt von
 `dashboard_karte.yaml` einfügen, dort die fünf Entitäten ersetzen.
@@ -179,6 +181,7 @@ Alles ist im Dashboard einstellbar und bleibt nach einem Neustart erhalten.
 | **Akku** | | |
 | Untergrenze | 15 % | darunter wird der Akku nicht entladen |
 | Wieder freigeben nach + | 5 % | also wieder ab 20 % |
+| Ladeprioritätslimit | Wert von Anker | bis zu diesem Ladestand hat Laden Vorrang |
 | Bei Sperre Sonnenstrom durchleiten | an | gibt höchstens ab, was die Sonne liefert |
 | Durchleiten ab | 150 W | |
 
@@ -187,6 +190,14 @@ Werte der Betriebsart Automatik in alle vier Abschnitte.
 
 Das Skript „Einspeisung: Startwerte setzen“ setzt alles zurück und schaltet auf
 „Pause“.
+
+### Ladeprioritätslimit
+
+Diese Einstellung wertet die Solarbank selbst aus. Unterhalb des Limits kann sie
+weniger abgeben, als vorgegeben ist. Der erste Wert wird von Anker übernommen,
+danach gilt der Wert aus dem Dashboard: Änderungen in der Anker-App werden nach
+spätestens etwa 10 Minuten überschrieben, außer in der Betriebsart „Pause“. Ohne
+ausgewählte Entität bleibt das Limit unberührt.
 
 Außerhalb des Zeitraums für den PV-Mindestwert speist der Akku auch ohne Sonne
 ein, bis zu seiner Untergrenze.

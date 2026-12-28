@@ -108,14 +108,20 @@ automation t:
     alias: E
     use_blueprint:
       path: anker/anker_einspeisung.yaml
-      input: {netz_sensor: sensor.nz, akku_sensor: sensor.ak, pv_sensor: sensor.pv, abgabe_schalter: switch.sw, vorgabe: number.nu}
+      input: {netz_sensor: sensor.nz, akku_sensor: sensor.ak, pv_sensor: sensor.pv, abgabe_schalter: switch.sw, vorgabe: number.nu, ladeprio_nummer: number.lp}
 """)
     h = await start(str(tmp))
     st = h.states
     calls = []
     reject = [False]
 
+    limits = []
+
     async def setn(c):
+        if c.data["entity_id"] in ("number.lp", ["number.lp"]):
+            limits.append(c.data["value"])
+            st.async_set("number.lp", str(c.data["value"]))
+            return
         calls.append(("W", c.data["value"]))
         (reject[0] or st.async_set(NU, str(c.data["value"]), {"min": 100, "max": 800}))
 
@@ -423,6 +429,30 @@ automation t:
     await tick(300)
     ck("Betriebsart Automatik mit eigenen Werten", 770, feed())
     await num("schritt", 100)
+    calls.clear()
+    # Ladeprioritätslimit
+    LH = f"input_number.{P}ladeprio"
+    ck("Limit fehlt: nichts gesendet", [], limits)
+    limits.clear()
+    await sel("modus", "Pause")
+    st.async_set("number.lp", "50")
+    await tick()
+    ck("Limit von Anker übernommen", ("50.0", []), (st.get(LH).state, limits))
+    st.async_set("number.lp", "80")
+    await tick(700)
+    ck("Pause: Limit bleibt unberührt", [], limits)
+    await sel("modus", "Automatik")
+    await tick(700)
+    ck("Abweichung wird korrigiert", [50.0], limits)
+    await num("ladeprio", 70)
+    await settle()
+    ck("Änderung im Dashboard sofort", [50.0, 70.0], limits)
+    st.async_set("number.lp", "20")
+    for _ in range(5):
+        await tick()
+    ck("höchstens alle 10 min", [50.0, 70.0], limits)
+    await tick(400)
+    ck("danach erneut", [50.0, 70.0, 70.0], limits)
     calls.clear()
     await sel("modus", "Aus")
     ck("Aus", ["aus"])

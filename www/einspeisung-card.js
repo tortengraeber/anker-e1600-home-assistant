@@ -2,10 +2,10 @@
  * Einspeisung-Karte für Home Assistant
  * Gehört zum Paket "anker_einspeisung.yaml" (Anker E1600 + MI80 + Shelly Pro 3EM)
  * Ablage: /config/www/einspeisung-card.js
- * Ressource: /local/einspeisung-card.js?v=2.1.0 (JavaScript-Modul)
+ * Ressource: /local/einspeisung-card.js?v=2.2.0 (JavaScript-Modul)
  * https://github.com/tortengraeber/anker-e1600-home-assistant (MIT)
  */
-const VERSION = "2.1.0";
+const VERSION = "2.2.0";
 const P = "einspeisung_";
 const NUM = (k) => `input_number.${P}${k}`;
 const TIME = (k) => `input_datetime.${P}${k}`;
@@ -411,6 +411,7 @@ class EinspeisungCard extends HTMLElement {
             <div class="balken"><div class="voll" id="b_akku"></div><div class="marke" id="m_min"></div></div>
             <div class="marken"><span id="t_min"></span></div>
             ${mehr("Anpassen", step(NUM("akku_min"), "Untergrenze", "%") + step(NUM("akku_hysterese"), "Wieder freigeben nach +", "%") +
+              `<div id="lp">${step(NUM("ladeprio"), "Ladeprioritätslimit", "%")}</div><p class="hinweis" id="lp_h">Ladeprioritätslimit: Wähle die Entität in der Automation aus, dann ist es hier einstellbar.</p>` +
               `<div class="row"><span class="lbl" id="dl_l">Unter der Grenze Sonnenstrom durchleiten</span><button type="button" class="schalter" role="switch" id="dl" aria-labelledby="dl_l"></button></div>` +
               step(NUM("pv_schwelle"), "Durchleiten ab", "W"))}
           </div>
@@ -479,7 +480,7 @@ class EinspeisungCard extends HTMLElement {
   _sync() {
     if (!this._hass || !this._config) return;
     if (!this.$) this._bau();
-    const fehlt = !this._st(MODUS) || !this._st(NUM("pv_min")) || !this._st(NUM("ziel_1"));
+    const fehlt = !this._st(MODUS) || !this._st(NUM("pv_min")) || !this._st(NUM("ladeprio"));
     this.$("fehlt").hidden = !fehlt;
     this.$("alles").hidden = fehlt;
     if (fehlt) {
@@ -644,6 +645,9 @@ class EinspeisungCard extends HTMLElement {
     t.textContent = `nicht unter ${min} %`;
     t.className = min > 60 ? "li" : "";
     t.style.left = `${min}%`;
+    const lp = (this._st(`input_boolean.${P}ladeprio_bereit`) || {}).state === "on";
+    this.$("lp").hidden = !lp;
+    this.$("lp_h").hidden = lp;
     this.$("r_akku").textContent = gesperrt ? `gesperrt bis ${Math.min(100, min + this._val(NUM("akku_hysterese")))} %` : "Akku frei";
   }
 

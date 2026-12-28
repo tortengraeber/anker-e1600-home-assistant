@@ -139,6 +139,8 @@ cards:
         name: "Untergrenze"
       - entity: input_number.einspeisung_akku_hysterese
         name: "Wieder freigeben nach +"
+      - entity: input_number.einspeisung_ladeprio
+        name: "Ladeprioritätslimit"
       - entity: input_boolean.einspeisung_durchleiten
         name: "Bei Sperre Sonnenstrom durchleiten"
       - entity: input_number.einspeisung_pv_schwelle
