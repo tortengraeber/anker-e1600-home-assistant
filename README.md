@@ -1,6 +1,6 @@
 # Anker E1600 – Einspeisung für Home Assistant
 
-**Version 2.2.0** · [Änderungen](CHANGELOG.md) · [MIT-Lizenz](LICENSE)
+**Version 2.3.0** · [Änderungen](CHANGELOG.md) · [MIT-Lizenz](LICENSE)
 
 Steuert die Einspeisung einer Balkon-PV mit Anker Solarbank E1600,
 Wechselrichter MI80 und Shelly Pro 3EM. Alle Werte stellst du in der Oberfläche
@@ -106,7 +106,7 @@ Schalter oder dieselbe Vorgabe ändern.
 1. Im eigenen Profil (unten links auf den Namen) den „Erweiterten Modus“
    einschalten, falls der nächste Menüpunkt fehlt.
 2. Einstellungen > Dashboards > Drei-Punkte-Menü > Ressourcen > Ressource
-   hinzufügen. URL: `/local/einspeisung-card.js?v=2.2.0`, Typ: JavaScript-Modul.
+   hinzufügen. URL: `/local/einspeisung-card.js?v=2.3.0`, Typ: JavaScript-Modul.
 3. Browser oder App neu laden.
 4. Dashboard > Bearbeiten > Karte hinzufügen > „Einspeisung Anker E1600“.
    Dieselben ersten fünf Entitäten wie in Schritt 6 auswählen und speichern.
@@ -125,8 +125,13 @@ Fehlt die Karte in der Auswahl: Karte „Manuell“ wählen und den Inhalt von
 
 - **Bild:** Die Punkte zeigen, wohin Strom fließt, schneller bei mehr Leistung.
   Himmel und Sonnenstand folgen der Tageszeit, der Pegel im Akku dem Ladestand.
-- **Haus:** ist berechnet aus Netzleistung plus Einspeisevorgabe. Da die Vorgabe
-  verzögert wirkt, kann der Wert kurz abweichen.
+- **Gemessene Einspeisung (optional):** Misst ein eigener Zähler am Wechselrichter,
+  zum Beispiel ein Shelly Mini Gen3 mit Leistungsmessung, wähle seine Leistung im
+  Karteneditor unter „Gemessene Einspeisung“. Die große Zahl zeigt dann den
+  Messwert, darunter steht die Vorgabe. Das Vorzeichen spielt keine Rolle, Werte
+  unter 5 W gelten als 0. Die Messung dient nur der Anzeige, nicht der Regelung.
+- **Haus:** ist berechnet aus Netzleistung plus Einspeisung. Ohne Messung zählt die
+  Vorgabe, dann kann der Wert nach Änderungen kurz abweichen.
 - **Betriebsart:** Fest = Fester Wert, Plan = Zeitplan, Auto = Automatik.
 - **Plan:** Abschnitt in der Zeitleiste oder über die Uhrzeit antippen und darunter
   ändern. Der senkrechte Strich ist die aktuelle Zeit, der orange Balken der

@@ -2,10 +2,10 @@
  * Einspeisung-Karte für Home Assistant
  * Gehört zum Paket "anker_einspeisung.yaml" (Anker E1600 + MI80 + Shelly Pro 3EM)
  * Ablage: /config/www/einspeisung-card.js
- * Ressource: /local/einspeisung-card.js?v=2.2.0 (JavaScript-Modul)
+ * Ressource: /local/einspeisung-card.js?v=2.3.0 (JavaScript-Modul)
  * https://github.com/tortengraeber/anker-e1600-home-assistant (MIT)
  */
-const VERSION = "2.2.0";
+const VERSION = "2.3.0";
 const P = "einspeisung_";
 const NUM = (k) => `input_number.${P}${k}`;
 const TIME = (k) => `input_datetime.${P}${k}`;
@@ -94,6 +94,7 @@ button{cursor:pointer;background:none;border:0;padding:0;touch-action:manipulati
 .gross{font-size:46px;line-height:1;font-weight:500;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .gross small{font-size:22px;font-weight:400;margin-left:4px;letter-spacing:0}
 .grund{font-size:15px;line-height:1.35;color:var(--leise);flex:1;min-width:150px}
+.soll{color:var(--txt)}
 .werte{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:18px 0 0}
 .wert{padding:0 0 0 10px;border-left:3px solid var(--c)}
 .wert b{display:block;font-size:17px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -220,6 +221,7 @@ class EinspeisungCard extends HTMLElement {
       pv: f("sensor", /(solarbank|anker|e1600).*(solarleistung|solar_power)$/),
       akku: f("sensor", /(solarbank|anker|e1600).*(ladestand|state_of_charge)$/),
       vorgabe: f("number", /system_(lastvorgabe|einspeisevorgabe|output_preset)/, /(lastvorgabe|einspeisevorgabe)/),
+      messung: f("sensor", /shelly.*mini.*(power|leistung)$/),
       schalter: f("switch", /(erlaube_leistungsabgabe|allow_power_export|allow_export)/, /leistungsabgabe/),
     };
     Object.keys(c).forEach((k) => c[k] === undefined && delete c[k]);
@@ -237,6 +239,7 @@ class EinspeisungCard extends HTMLElement {
       akku: "Anker Ladestand",
       vorgabe: "Einspeisevorgabe / Lastvorgabe",
       schalter: "Schalter Leistungsabgabe",
+      messung: "Gemessene Einspeisung, z. B. Shelly Mini (optional)",
     };
     return {
       schema: [
@@ -245,6 +248,7 @@ class EinspeisungCard extends HTMLElement {
         e("akku", "sensor", "battery"),
         e("vorgabe", "number"),
         e("schalter", "switch"),
+        e("messung", "sensor", "power"),
       ],
       computeLabel: (s) => L[s.name] || s.name,
     };
@@ -352,7 +356,7 @@ class EinspeisungCard extends HTMLElement {
       <div class="fehlt" id="fehlt" hidden></div>
       <div id="alles">${SZENE}<div class="innen">
         <div>
-          <div class="kopf"><div class="gross"><span id="watt">–</span><small>W</small></div><div class="grund" id="grund" aria-live="polite"></div></div>
+          <div class="kopf"><div class="gross"><span id="watt">–</span><small>W</small></div><div class="grund"><div id="grund" aria-live="polite"></div><div class="soll" id="soll" hidden></div></div></div>
           <div class="werte">
             <div class="wert" style="--c:var(--sonne)"><b id="w_pv">–</b><span>Sonne</span></div>
             <div class="wert" style="--c:var(--akku)"><b id="w_akku">–</b><span>Akku</span></div>
@@ -505,6 +509,17 @@ class EinspeisungCard extends HTMLElement {
       ab = t ? +t[1] : /aus/i.test(status) ? 0 : null;
     }
 
+    // Gemessene Einspeisung hat Vorrang vor der Vorgabe. Das Vorzeichen hängt
+    // vom Anschluss ab, unter 5 W ist es nur der Eigenverbrauch des Wechselrichters.
+    const soll = ab;
+    const mst = this._st(this._config.messung);
+    let mess = this._zahl(this._config.messung);
+    if (mess !== null) {
+      if (mst.attributes.unit_of_measurement === "kW") mess *= 1000;
+      mess = Math.abs(mess) < 5 ? 0 : Math.abs(mess);
+      ab = mess;
+    }
+
     // Kopf
     const w = (x) => (x === null ? "–" : `${Math.round(x)} W`);
     this.$("watt").textContent = ab === null ? "–" : Math.round(ab);
@@ -516,9 +531,15 @@ class EinspeisungCard extends HTMLElement {
     else if (modus === "Aus") g = ab > 0 ? "Wird ausgeschaltet" : "Abgabe ist ausgeschaltet";
     else if ((x = /wartet auf (\d+) W/.exec(status))) g = `Wartet auf ${x[1]} W Sonne`;
     else if (/unter Untergrenze/.test(status)) g = `Akku lädt erst bis ${frei} %`;
-    else if ((x = /danach (\d+) W/.exec(status))) g = `werden eingespeist, gleich ${x[1]} W`;
+    else if (mess === null && (x = /danach (\d+) W/.exec(status))) g = `werden eingespeist, gleich ${x[1]} W`;
+    else if (mess === 0 && soll > 0) g = "Noch keine Einspeisung gemessen";
     else if (/nur Sonnenstrom/.test(status)) g = "nur Sonnenstrom, der Akku wird geschont";
     if (/Shelly fehlt/.test(status)) g += ". Shelly liefert keine Werte";
+    const sz = this.$("soll");
+    sz.hidden = !this._config.messung;
+    x = /danach (\d+) W/.exec(status);
+    sz.textContent = mess === null ? "Messung fehlt, gezeigt wird die Vorgabe"
+      : soll === null ? "" : (soll > 0 ? `Vorgabe ${Math.round(soll)} W` : "Vorgabe aus") + (x ? `, gleich ${x[1]} W` : "");
     if (this.$("grund").textContent !== g) this.$("grund").textContent = g;
 
     this.$("w_pv").textContent = w(pv);

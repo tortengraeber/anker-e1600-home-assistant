@@ -5,3 +5,4 @@ pv: sensor.solarbank_solarleistung       # ANPASSEN: Solarleistung
 akku: sensor.solarbank_ladestand         # ANPASSEN: Ladestand
 vorgabe: number.system_lastvorgabe       # ANPASSEN: Lastvorgabe
 schalter: switch.erlaube_leistungsabgabe # ANPASSEN: Schalter Leistungsabgabe
+# messung: sensor.shelly_mini_leistung   # optional: gemessene Einspeisung

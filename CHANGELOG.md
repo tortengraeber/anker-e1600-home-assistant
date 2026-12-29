@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.3.0 – 2026-12-29
+
+- Karte: gemessene Einspeisung als optionale Entität, zum Beispiel von einem
+  Shelly Mini Gen3. Vorgabe und Messwert werden getrennt angezeigt, der
+  Hausverbrauch wird mit dem Messwert berechnet.
+- Paket und Blueprint sind bis auf die Versionsnummer unverändert.
+
 ## 2.2.0 – 2026-12-28
 
 - Ladeprioritätslimit wieder einstellbar (fehlte seit 2.0.0). Dafür in der
