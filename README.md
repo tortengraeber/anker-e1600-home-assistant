@@ -114,6 +114,13 @@ Schalter oder dieselbe Vorgabe ändern.
 Fehlt die Karte in der Auswahl: Karte „Manuell“ wählen und den Inhalt von
 `dashboard_karte.yaml` einfügen, dort die fünf Entitäten ersetzen.
 
+**Breite Darstellung am Computer oder Tablet**
+
+Ab etwa 640 Pixeln Breite zeigt die Karte zwei Spalten. In einer normalen Ansicht
+gibt Home Assistant ihr oft nur eine schmale Spalte. Am einfachsten ist eine eigene
+Ansicht: Dashboard > Bearbeiten > „+“ neben den Ansichten > Ansichtstyp „Panel
+(einzelne Karte)“, dann nur diese Karte einfügen. Am Handy bleibt sie schmal.
+
 **9. Testen**
 1. Tagsüber bei weniger als 150 W Sonne wartet die Einspeisung. Zum Testen
    „Einspeisen erst ab“ vorübergehend auf 0 W stellen.
@@ -229,6 +236,7 @@ ein, bis zu seiner Untergrenze.
 | Dashboard meldet „Entität nicht gefunden“ | Paket nicht geladen, Schritte 3 bis 5 prüfen |
 | „Custom element doesn't exist: einspeisung-card“ | Ressource aus Schritt 8 prüfen, Browser-Cache leeren, App neu starten |
 | `www` neu angelegt, Karte lädt nicht | Home Assistant einmal neu starten |
+| Karte bleibt am Computer schmal | Panel-Ansicht verwenden, siehe Schritt 8 |
 | Blueprint fehlt in der Liste | Ablageort prüfen, neu starten |
 | Entitäten enden auf `_2` | Namenskonflikt, siehe Schritt 2 |
 | Automatik regelt in die falsche Richtung | Vorzeichen des Shelly prüfen |
