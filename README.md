@@ -1,6 +1,6 @@
 # Anker E1600 – Einspeisung für Home Assistant
 
-**Version 2.3.1** · [Änderungen](CHANGELOG.md) · [MIT-Lizenz](LICENSE)
+**Version 2.4.0** · [Änderungen](CHANGELOG.md) · [MIT-Lizenz](LICENSE)
 
 Steuert die Einspeisung einer Balkon-PV mit Anker Solarbank E1600,
 Wechselrichter MI80 und Shelly Pro 3EM. Alle Werte stellst du in der Oberfläche
@@ -14,9 +14,13 @@ regulation). Documentation and UI are in German.*
 |---|---|---|
 | ![Karte am Tag mit Zeitplan](docs/bilder/karte-tag.png) | ![Karte am Abend, Einspeisung wartet auf Sonne](docs/bilder/karte-abend.png) | ![Karte bei Nacht im dunklen Design](docs/bilder/karte-nacht.png) |
 
+| Einfamilienhaus | Stadtwohnung | Bungalow |
+|---|---|---|
+| ![Einfamilienhaus](docs/bilder/szene-haus.png) | ![Stadtwohnung am Abend](docs/bilder/szene-stadt.png) | ![Bungalow bei Nacht](docs/bilder/szene-bungalow.png) |
+
 ![Karte auf einem breiten Bildschirm](docs/bilder/karte-breit.png)
 
-*Bilder mit erfundenen Messwerten.*
+*Bilder mit erfundenen Messwerten. Die Szenen sind 3D-gerendert, keine Fotos.*
 
 ## Funktionen
 
@@ -35,6 +39,7 @@ regulation). Documentation and UI are in German.*
 | `packages/anker_einspeisung.yaml` | alle Helfer und Startwerte | `/config/packages/` |
 | `blueprints/automation/anker/anker_einspeisung.yaml` | die Steuerung | `/config/blueprints/automation/anker/` |
 | `www/einspeisung-card.js` | die grafische Dashboard-Karte | `/config/www/` |
+| `www/einspeisung/` | Bilder für die Karte | `/config/www/einspeisung/` |
 | `dashboard_karte.yaml` | Code zum Einfügen der grafischen Karte | ins Dashboard einfügen |
 | `dashboard_einfach.yaml` | Ersatz mit Standardkarten, ohne Grafik | nur bei Bedarf |
 
@@ -106,7 +111,7 @@ Schalter oder dieselbe Vorgabe ändern.
 1. Im eigenen Profil (unten links auf den Namen) den „Erweiterten Modus“
    einschalten, falls der nächste Menüpunkt fehlt.
 2. Einstellungen > Dashboards > Drei-Punkte-Menü > Ressourcen > Ressource
-   hinzufügen. URL: `/local/einspeisung-card.js?v=2.3.1`, Typ: JavaScript-Modul.
+   hinzufügen. URL: `/local/einspeisung-card.js?v=2.4.0`, Typ: JavaScript-Modul.
 3. Browser oder App neu laden.
 4. Dashboard > Bearbeiten > Karte hinzufügen > „Einspeisung Anker E1600“.
    Dieselben ersten fünf Entitäten wie in Schritt 6 auswählen und speichern.
@@ -130,6 +135,12 @@ Ansicht: Dashboard > Bearbeiten > „+“ neben den Ansichten > Ansichtstyp „P
 
 ## Die Dashboard-Karte
 
+- **Bild wählen:** im Karteneditor unter „Bild“. Zur Wahl stehen Einfamilienhaus,
+  Stadtwohnung, Bungalow (jeweils für Tag, Abend und Nacht), die gezeichnete Szene
+  und ein eigenes Foto. Fehlen die Bilddateien, erscheint die gezeichnete Szene.
+- **Eigenes Foto:** Datei nach `/config/www/` kopieren, „Eigenes Foto“ wählen und die
+  Adresse eintragen, zum Beispiel `/local/balkon.jpg`. Querformat, am besten 3:1.
+  Es wird abends und nachts abgedunkelt, der Energiefluss wird darauf nicht gezeigt.
 - **Bild:** Die Punkte zeigen, wohin Strom fließt, schneller bei mehr Leistung.
   Himmel und Sonnenstand folgen der Tageszeit, der Pegel im Akku dem Ladestand.
 - **Gemessene Einspeisung (optional):** Misst ein eigener Zähler am Wechselrichter,
@@ -236,6 +247,7 @@ ein, bis zu seiner Untergrenze.
 | Dashboard meldet „Entität nicht gefunden“ | Paket nicht geladen, Schritte 3 bis 5 prüfen |
 | „Custom element doesn't exist: einspeisung-card“ | Ressource aus Schritt 8 prüfen, Browser-Cache leeren, App neu starten |
 | `www` neu angelegt, Karte lädt nicht | Home Assistant einmal neu starten |
+| Karte zeigt nur die gezeichnete Szene | Ordner `/config/www/einspeisung/` mit neun Bildern prüfen, dann neu laden |
 | Karte bleibt am Computer schmal | Panel-Ansicht verwenden, siehe Schritt 8 |
 | Blueprint fehlt in der Liste | Ablageort prüfen, neu starten |
 | Entitäten enden auf `_2` | Namenskonflikt, siehe Schritt 2 |
@@ -255,7 +267,7 @@ neu starten. Eigene Werte bleiben erhalten.
 ## Deinstallieren
 
 1. Automation, Dashboard-Karte und Ressource löschen.
-2. `/config/www/einspeisung-card.js`,
+2. `/config/www/einspeisung-card.js`, den Ordner `/config/www/einspeisung/`,
    `/config/packages/anker_einspeisung.yaml` und
    `/config/blueprints/automation/anker/anker_einspeisung.yaml` löschen.
 3. Home Assistant neu starten.

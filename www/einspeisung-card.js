@@ -2,10 +2,11 @@
  * Einspeisung-Karte für Home Assistant
  * Gehört zum Paket "anker_einspeisung.yaml" (Anker E1600 + MI80 + Shelly Pro 3EM)
  * Ablage: /config/www/einspeisung-card.js
- * Ressource: /local/einspeisung-card.js?v=2.3.1 (JavaScript-Modul)
+ * Bilder: /config/www/einspeisung/*.webp
+ * Ressource: /local/einspeisung-card.js?v=2.4.0 (JavaScript-Modul)
  * https://github.com/tortengraeber/anker-e1600-home-assistant (MIT)
  */
-const VERSION = "2.3.1";
+const VERSION = "2.4.0";
 const P = "einspeisung_";
 const NUM = (k) => `input_number.${P}${k}`;
 const TIME = (k) => `input_datetime.${P}${k}`;
@@ -21,6 +22,36 @@ const MODI = [
   ["Zeitplan", "Plan", "mdi:calendar-clock"],
   ["Automatik", "Auto", "mdi:auto-mode"],
 ];
+
+// Szenen: Leitungen und Akkupegel in Bildkoordinaten (1800 x 600)
+const BILDER = [
+  ["haus", "Einfamilienhaus"],
+  ["stadt", "Stadtwohnung"],
+  ["bungalow", "Bungalow"],
+  ["gezeichnet", "Gezeichnet"],
+  ["eigenes", "Eigenes Foto"],
+];
+const SZENEN = {
+  haus: {
+    pv: [[982, 324], [976, 349], [939, 361], [939, 456]],
+    haus: [[963, 504], [1006, 503], [1031, 503]],
+    netz: [[359, 165], [412, 188], [465, 207], [520, 220], [576, 228], [632, 231], [690, 229], [750, 220], [790, 212]],
+    akku: [[934, 533], [953, 533], [953, 507], [934, 507]],
+  },
+  stadt: {
+    pv: [[1048, 293], [1026, 302], [936, 301], [933, 277]],
+    haus: [[894, 245], [874, 247], [822, 247]],
+    netz: [[409, 569], [442, 596], [713, 591], [778, 579], [781, 457], [781, 247], [815, 247]],
+    akku: [[893, 290], [916, 290], [916, 264], [893, 264]],
+  },
+  bungalow: {
+    pv: [[557, 483], [566, 521], [701, 517], [842, 515], [886, 510], [897, 500]],
+    haus: [[958, 462], [992, 461], [1029, 461]],
+    netz: [[310, 149], [352, 171], [396, 190], [445, 206], [497, 218], [554, 226], [615, 229], [682, 226], [730, 221]],
+    akku: [[922, 506], [942, 506], [942, 470], [922, 470]],
+  },
+};
+const ZEITEN = ["tag", "abend", "nacht"];
 
 const clamp = (a, b, x) => Math.max(a, Math.min(b, x));
 const pad = (n) => String(n).padStart(2, "0");
@@ -88,7 +119,17 @@ button{cursor:pointer;background:none;border:0;padding:0;touch-action:manipulati
 .szene .fluss.aus{display:none}
 @keyframes f{to{stroke-dashoffset:-11}}
 .wolke,.sonne,.stern{transition:opacity 1s,transform 1s}
-@media (prefers-reduced-motion:reduce){.szene .fluss{animation:none}.wolke,.sonne,.stern{transition:none}}
+@media (prefers-reduced-motion:reduce){.szene .fluss,.foto .fluss{animation:none}.foto img{transition:none}.wolke,.sonne,.stern{transition:none}}
+.foto{position:relative;aspect-ratio:2.05;overflow:hidden;background:#1b2436}
+.foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.5s,filter 1.5s}
+.foto img.an{opacity:1}
+.foto.trueb img{filter:saturate(.62) brightness(.86)}
+.foto svg{position:absolute;inset:0;width:100%;height:100%}
+.foto path{fill:none;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.foto .bahn{stroke:#fff;stroke-opacity:.55;stroke-width:2}
+.foto .fluss{stroke-width:5.5;stroke-dasharray:0 11;animation:f var(--t,1.2s) linear infinite}
+.foto .fluss.rw{animation-direction:reverse}
+.foto .aus{display:none}
 .innen{padding:16px}
 .kopf{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .gross{font-size:46px;line-height:1;font-weight:500;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
@@ -173,6 +214,7 @@ details[open] summary ha-icon{transform:rotate(180deg)}
   .regeln{margin-top:0;border-top:0}
   .regel:first-child{padding-top:0}
   .szene{height:240px}
+  .foto{aspect-ratio:3;max-height:520px}
 }
 `;
 
@@ -240,6 +282,8 @@ class EinspeisungCard extends HTMLElement {
       vorgabe: "Einspeisevorgabe / Lastvorgabe",
       schalter: "Schalter Leistungsabgabe",
       messung: "Gemessene Einspeisung, z. B. Shelly Mini (optional)",
+      bild: "Bild",
+      bild_eigen: "Eigenes Foto: Adresse, z. B. /local/balkon.jpg",
     };
     return {
       schema: [
@@ -249,6 +293,11 @@ class EinspeisungCard extends HTMLElement {
         e("vorgabe", "number"),
         e("schalter", "switch"),
         e("messung", "sensor", "power"),
+        {
+          name: "bild",
+          selector: { select: { mode: "dropdown", options: BILDER.map(([value, label]) => ({ value, label })) } },
+        },
+        { name: "bild_eigen", selector: { text: {} } },
       ],
       computeLabel: (s) => L[s.name] || s.name,
     };
@@ -256,6 +305,7 @@ class EinspeisungCard extends HTMLElement {
 
   setConfig(config) {
     this._config = config || {};
+    this._bildFehler = false;
     if (this._hass) this._sync();
   }
 
@@ -354,7 +404,14 @@ class EinspeisungCard extends HTMLElement {
     const r = this.shadowRoot || this.attachShadow({ mode: "open" });
     r.innerHTML = `<style>${CSS}</style><ha-card>
       <div class="fehlt" id="fehlt" hidden></div>
-      <div id="alles">${SZENE}<div class="innen">
+      <div id="alles">
+      <div class="foto" id="foto" hidden role="img" aria-label="Energiefluss zwischen Sonne, Akku, Haus und Netz">
+        ${ZEITEN.map((z) => `<img id="i_${z}" alt="">`).join("")}
+        <svg viewBox="0 0 1800 600" preserveAspectRatio="xMidYMid slice" id="leitung" aria-hidden="true">
+          ${["pv", "haus", "netz"].map((k) => `<path class="bahn" id="b_${k}l"/><path class="fluss" id="g_${k}"/>`).join("")}
+          <polygon id="g_akku"/>
+        </svg>
+      </div>${SZENE}<div class="innen">
         <div>
           <div class="kopf"><div class="gross"><span id="watt">–</span><small>W</small></div><div class="grund"><div id="grund" aria-live="polite"></div><div class="soll" id="soll" hidden></div></div></div>
           <div class="werte">
@@ -424,6 +481,10 @@ class EinspeisungCard extends HTMLElement {
 
     this.$ = (id) => r.getElementById(id);
     this.$$ = (q) => [...r.querySelectorAll(q)];
+    ZEITEN.forEach((z) => this.$("i_" + z).addEventListener("error", () => {
+      this._bildFehler = true;
+      this._sync();
+    }));
 
     r.addEventListener("click", (ev) => {
       const b = ev.target.closest("button");
@@ -672,6 +733,47 @@ class EinspeisungCard extends HTMLElement {
     this.$("r_akku").textContent = gesperrt ? `gesperrt bis ${Math.min(100, min + this._val(NUM("akku_hysterese")))} %` : "Akku frei";
   }
 
+  // Gewähltes Bild; fehlt eine Datei, erscheint die gezeichnete Szene
+  _bildWahl() {
+    const b = this._config.bild || "haus";
+    if (this._bildFehler) return "gezeichnet";
+    if (b === "eigenes") return this._config.bild_eigen ? b : "gezeichnet";
+    return SZENEN[b] ? b : "gezeichnet";
+  }
+
+  _foto(wahl, el, trueb, akku) {
+    const eigen = wahl === "eigenes";
+    const pfad = this._config.bildpfad || "/local/einspeisung/";
+    const key = eigen ? this._config.bild_eigen : pfad + wahl;
+    const sz = SZENEN[wahl];
+    if (this._bild !== key) {
+      this._bild = key;
+      ZEITEN.forEach((z) => {
+        const i = this.$("i_" + z);
+        if (!eigen) i.src = `${pfad}${wahl}-${z}.webp?v=${VERSION}`;
+        else if (z === "tag") i.src = key;
+        else i.removeAttribute("src");
+      });
+      this.$("leitung").style.display = eigen ? "none" : "";
+      if (sz) ["pv", "haus", "netz"].forEach((k) => {
+        const d = "M" + sz[k].map((p) => p.join(" ")).join("L");
+        this.$(`b_${k}l`).setAttribute("d", d);
+        this.$("g_" + k).setAttribute("d", d);
+      });
+    }
+    const zeit = el > 4 ? "tag" : el > -6 ? "abend" : "nacht";
+    ZEITEN.forEach((z) => this.$("i_" + z).classList.toggle("an", z === (eigen ? "tag" : zeit)));
+    this.$("i_tag").style.filter = eigen && zeit !== "tag" ? `brightness(${zeit === "abend" ? 0.75 : 0.45})` : "";
+    this.$("foto").classList.toggle("trueb", trueb && zeit === "tag");
+    if (sz) {
+      const [a, b, c, d] = sz.akku;
+      const t = clamp(0, 1, (akku || 0) / 100);
+      const q = (u, v) => u.map((x, i) => (x + (v[i] - x) * t).toFixed(1)).join(",");
+      this.$("g_akku").setAttribute("points", `${a} ${b} ${q(b, c)} ${q(a, d)}`);
+      this.$("g_akku").setAttribute("fill", akku !== null && akku <= this._val(NUM("akku_min")) ? "#ff7a5c" : "#3fe0b8");
+    }
+  }
+
   _szene(jetzt, pv, akku, netz, ab) {
     const h = jetzt.getHours() + jetzt.getMinutes() / 60;
     const sonne = this._st("sun.sun");
@@ -694,23 +796,31 @@ class EinspeisungCard extends HTMLElement {
     this.$("wolke").style.transform = `translate(${sx + 8}px,${sy + 8}px)`;
     this.$("wolke").style.opacity = trueb ? 1 : 0;
 
+    const wahl = this._bildWahl();
+    this.$("foto").hidden = wahl === "gezeichnet";
+    this.$$(".szene").forEach((x) => x.toggleAttribute("hidden", wahl !== "gezeichnet"));
+    if (wahl !== "gezeichnet") this._foto(wahl, el, trueb, akku);
+
     const ph = 24 * clamp(0, 1, (akku || 0) / 100);
     const peg = this.$("pegel");
     peg.setAttribute("height", ph);
     peg.setAttribute("y", 150 - ph);
     peg.setAttribute("fill", akku !== null && akku <= this._val(NUM("akku_min")) ? "#e5735c" : "#4fc3a8");
 
-    const fl = (id, p, rw) => {
-      const e = this.$(id);
+    const fl = (k, p, farbe, rw) => {
       const v = Math.abs(p || 0);
-      e.classList.toggle("aus", v < 5);
-      e.classList.toggle("rw", !!rw);
-      e.style.setProperty("--t", `${clamp(0.3, 1.6, 1.7 - v / 420).toFixed(1)}s`);
+      this.$(`b_${k}l`).classList.toggle("aus", v < 5);
+      ["f_", "g_"].forEach((x) => {
+        const e = this.$(x + k);
+        e.classList.toggle("aus", v < 5);
+        e.classList.toggle("rw", !!rw);
+        e.style.setProperty("--t", `${clamp(0.3, 1.6, 1.7 - v / 420).toFixed(1)}s`);
+        e.style.stroke = farbe;
+      });
     };
-    fl("f_pv", pv);
-    fl("f_haus", ab);
-    fl("f_netz", netz, netz < 0);
-    this.$("f_netz").style.stroke = netz < 0 ? "var(--rueck)" : "var(--netz)";
+    fl("pv", pv, "var(--sonne)");
+    fl("haus", ab, "var(--akku)");
+    fl("netz", netz, netz < 0 ? "var(--rueck)" : "var(--netz)", netz < 0);
   }
 }
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.4.0 – 2026-12-29
+
+- Karte: realistische Bilder zur Auswahl (Einfamilienhaus, Stadtwohnung, Bungalow),
+  jeweils für Tag, Abend und Nacht. Die gezeichnete Szene bleibt wählbar.
+- Karte: eigenes Foto als Bild möglich
+- Neuer Ordner `www/einspeisung` mit den Bildern, erzeugt mit `tools/szenen`
+- Paket und Blueprint sind bis auf die Versionsnummer unverändert.
+
 ## 2.3.1 – 2026-12-29
 
 - Karte: Status und Vorgabe stehen auf Höhe der großen Watt-Zahl
