@@ -2,10 +2,10 @@
  * Einspeisung-Karte für Home Assistant
  * Gehört zum Paket "anker_einspeisung.yaml" (Anker E1600 + MI80 + Shelly Pro 3EM)
  * Ablage: /config/www/einspeisung-card.js
- * Ressource: /local/einspeisung-card.js?v=2.3.0 (JavaScript-Modul)
+ * Ressource: /local/einspeisung-card.js?v=2.3.1 (JavaScript-Modul)
  * https://github.com/tortengraeber/anker-e1600-home-assistant (MIT)
  */
-const VERSION = "2.3.0";
+const VERSION = "2.3.1";
 const P = "einspeisung_";
 const NUM = (k) => `input_number.${P}${k}`;
 const TIME = (k) => `input_datetime.${P}${k}`;
@@ -90,7 +90,7 @@ button{cursor:pointer;background:none;border:0;padding:0;touch-action:manipulati
 .wolke,.sonne,.stern{transition:opacity 1s,transform 1s}
 @media (prefers-reduced-motion:reduce){.szene .fluss{animation:none}.wolke,.sonne,.stern{transition:none}}
 .innen{padding:16px}
-.kopf{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.kopf{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .gross{font-size:46px;line-height:1;font-weight:500;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .gross small{font-size:22px;font-weight:400;margin-left:4px;letter-spacing:0}
 .grund{font-size:15px;line-height:1.35;color:var(--leise);flex:1;min-width:150px}

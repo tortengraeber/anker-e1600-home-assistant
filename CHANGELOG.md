@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.3.1 – 2026-12-29
+
+- Karte: Status und Vorgabe stehen auf Höhe der großen Watt-Zahl
+- Paket und Blueprint sind bis auf die Versionsnummer unverändert.
+
 ## 2.3.0 – 2026-12-29
 
 - Karte: gemessene Einspeisung als optionale Entität, zum Beispiel von einem
