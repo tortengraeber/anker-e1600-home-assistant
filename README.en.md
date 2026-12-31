@@ -2,10 +2,10 @@
 
 [Deutsch](README.md) · **English**
 
-**Version 2.6.0** · [Changes](CHANGELOG.en.md) · [MIT licence](LICENSE)
+**Version 2.7.0** · [Changes](CHANGELOG.en.md) · [MIT licence](LICENSE)
 
 Controls the feed-in of a balcony solar system with an Anker Solarbank E1600, an
-MI80 inverter and a Shelly Pro 3EM. You set all values in the user interface, if
+MI80 inverter and, if available, a Shelly Pro 3EM. You set all values in the user interface, if
 you like with a dedicated graphical dashboard card.
 
 **[▶ Try the demo](https://tortengraeber.github.io/anker-e1600-home-assistant/demo/?lang=en)**
@@ -59,7 +59,8 @@ German in both languages. Always use package and blueprint in the same language.
 
 - Home Assistant 2025.5 or newer
 - “Anker Solix” integration (HACS) with the Solarbank E1600 set up
-- Shelly Pro 3EM set up in Home Assistant
+- Shelly Pro 3EM set up in Home Assistant, only needed for the automatic mode, see
+  [Without a smart meter](#without-a-smart-meter)
 - Access to the `/config` folder, for example with “File editor”,
   “Studio Code Server” or “Samba share”
 - In the Anker app, the schedule of the Solarbank has **at least two time
@@ -105,7 +106,7 @@ automation. Select these entities and save:
 
 | Field | Select |
 |---|---|
-| Shelly Pro 3EM total power | sum of all three phases, not a single one |
+| Shelly Pro 3EM total power (optional) | sum of all three phases, not a single one. Leave empty without a smart meter |
 | Anker state of charge | state of charge of the Solarbank in % |
 | Anker solar power | solar power of the Solarbank in W |
 | Allow power export switch | “Allow power export” |
@@ -124,7 +125,7 @@ same preset.
 1. Turn on “Advanced mode” in your profile (click your name at the bottom left) if
    the next menu item is missing.
 2. Settings > Dashboards > three-dot menu > Resources > Add resource.
-   URL: `/local/einspeisung-card.js?v=2.6.0`, type: JavaScript module.
+   URL: `/local/einspeisung-card.js?v=2.7.0`, type: JavaScript module.
 3. Reload the browser or app.
 4. Dashboard > Edit > Add card > “Anker E1600 feed-in”. Select the same first five
    entities as in step 6 and save.
@@ -198,6 +199,16 @@ between changes apply to all of them.
 
 Solar minimum and battery lower limit apply to all three kinds of feed-in.
 
+### Without a smart meter
+
+Fixed value, schedule with fixed values, solar minimum and battery protection work
+without a smart meter. Only the automatic mode needs one. Leave the field empty in the
+blueprint and in the card. The card then hides “Auto”, “House” and “Grid import”.
+
+Section 2 of the schedule is set to Automatic after the setup. Without a smart meter
+it only feeds in its minimum, so change it to “Fixed value”. Instead of the Shelly,
+any meter works that provides the total grid import in watts to Home Assistant.
+
 ## Settings and default values
 
 Everything can be set in the dashboard and is kept after a restart.
@@ -262,6 +273,7 @@ down to its lower limit.
 | “battery … below lower limit” | the battery charges up to the release level first |
 | “…, then … W” | the change comes after the minimum interval |
 | “Shelly missing” | the value is kept for 5 minutes, then the minimum applies |
+| “no smart meter” | Automatic is selected, but no smart meter is set. The minimum applies |
 | “Anker not reachable, waiting” | check the “Anker Solix” integration |
 | Status stays empty | the automation from step 6 is missing or disabled |
 | Dashboard reports “Entity not found” | package not loaded, check steps 3 to 5 |

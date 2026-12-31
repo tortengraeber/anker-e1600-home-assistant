@@ -2,10 +2,10 @@
 
 **Deutsch** · [English](README.en.md)
 
-**Version 2.6.0** · [Änderungen](CHANGELOG.md) · [MIT-Lizenz](LICENSE)
+**Version 2.7.0** · [Änderungen](CHANGELOG.md) · [MIT-Lizenz](LICENSE)
 
 Steuert die Einspeisung einer Balkon-PV mit Anker Solarbank E1600,
-Wechselrichter MI80 und Shelly Pro 3EM. Alle Werte stellst du in der Oberfläche
+Wechselrichter MI80 und, falls vorhanden, Shelly Pro 3EM. Alle Werte stellst du in der Oberfläche
 ein, auf Wunsch mit einer eigenen grafischen Dashboard-Karte.
 
 **[▶ Demo ausprobieren](https://tortengraeber.github.io/anker-e1600-home-assistant/demo/?lang=de)**
@@ -60,7 +60,8 @@ regulation). Fully available in English, see [README.en.md](README.en.md).*
 
 - Home Assistant ab 2025.5
 - Integration „Anker Solix“ (HACS) mit eingebundener Solarbank E1600
-- Shelly Pro 3EM in Home Assistant eingebunden
+- Shelly Pro 3EM in Home Assistant eingebunden, nur für die Automatik nötig, siehe
+  [Ohne Smartmeter](#ohne-smartmeter)
 - Zugriff auf den Ordner `/config`, zum Beispiel mit „File editor“,
   „Studio Code Server“ oder „Samba share“
 - In der Anker-App hat der Zeitplan der Solarbank **mindestens zwei
@@ -105,7 +106,7 @@ Automation erstellen. Diese Entitäten auswählen und speichern:
 
 | Feld | Auswählen |
 |---|---|
-| Shelly Pro 3EM Gesamtleistung | Summe aller drei Phasen, nicht eine einzelne |
+| Shelly Pro 3EM Gesamtleistung (optional) | Summe aller drei Phasen, nicht eine einzelne. Ohne Smartmeter leer lassen |
 | Anker Ladestand | Ladestand der Solarbank in % |
 | Anker Solarleistung | Solarleistung der Solarbank in W |
 | Schalter Leistungsabgabe | „Erlaube Leistungsabgabe“ |
@@ -124,7 +125,7 @@ Schalter oder dieselbe Vorgabe ändern.
 1. Im eigenen Profil (unten links auf den Namen) den „Erweiterten Modus“
    einschalten, falls der nächste Menüpunkt fehlt.
 2. Einstellungen > Dashboards > Drei-Punkte-Menü > Ressourcen > Ressource
-   hinzufügen. URL: `/local/einspeisung-card.js?v=2.6.0`, Typ: JavaScript-Modul.
+   hinzufügen. URL: `/local/einspeisung-card.js?v=2.7.0`, Typ: JavaScript-Modul.
 3. Browser oder App neu laden.
 4. Dashboard > Bearbeiten > Karte hinzufügen > „Einspeisung Anker E1600“.
    Dieselben ersten fünf Entitäten wie in Schritt 6 auswählen und speichern.
@@ -198,6 +199,16 @@ Abstand gelten für alle gemeinsam.
 
 PV-Mindestwert und Akku-Untergrenze gelten in allen drei Einspeise-Arten.
 
+### Ohne Smartmeter
+
+Fester Wert, Zeitplan mit festen Werten, PV-Mindestwert und Akkuschutz arbeiten ohne
+Smartmeter. Nur die Automatik braucht es. Lass das Feld im Blueprint und in der Karte
+leer. Die Karte blendet dann „Auto“, „Haus“ und „Netzbezug“ aus.
+
+Abschnitt 2 im Zeitplan steht nach der Einrichtung auf Automatik. Ohne Smartmeter
+speist er nur sein Minimum ein, stell ihn deshalb auf „Fester Wert“ um. Statt des
+Shelly geht jeder Zähler, der den gesamten Netzbezug in Watt an Home Assistant liefert.
+
 ## Einstellungen und Startwerte
 
 Alles ist im Dashboard einstellbar und bleibt nach einem Neustart erhalten.
@@ -263,6 +274,7 @@ ein, bis zu seiner Untergrenze.
 | „Akku … unter Untergrenze“ | Akku lädt erst bis zur Freigabe |
 | „…, danach … W“ | Änderung kommt nach dem Mindestabstand |
 | „Shelly fehlt“ | Wert bleibt 5 Minuten stehen, dann gilt das Minimum |
+| „ohne Smartmeter“ | Automatik gewählt, aber kein Smartmeter eingetragen. Es gilt das Minimum |
 | „Anker nicht erreichbar, warte“ | Integration „Anker Solix“ prüfen |
 | Status bleibt leer | Automation aus Schritt 6 fehlt oder ist deaktiviert |
 | Dashboard meldet „Entität nicht gefunden“ | Paket nicht geladen, Schritte 3 bis 5 prüfen |

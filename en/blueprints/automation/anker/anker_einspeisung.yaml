@@ -4,7 +4,7 @@ blueprint:
     Controls power export and load preset of an Anker Solarbank E1600.
     All values come from the package "anker_einspeisung.yaml" and are set in the
     user interface. Only select the device entities here.
-    Version 2.6.0
+    Version 2.7.0
   domain: automation
   source_url: https://github.com/tortengraeber/anker-e1600-home-assistant/blob/main/en/blueprints/automation/anker/anker_einspeisung.yaml
   homeassistant:
@@ -13,8 +13,11 @@ blueprint:
   input:
 
     netz_sensor:
-      name: Shelly Pro 3EM total power
-      description: Sum of all three phases in W. Positive = grid import, negative = feed-in.
+      name: Shelly Pro 3EM total power (optional)
+      description: >
+        Sum of all three phases in W. Positive = grid import, negative = feed-in.
+        Only needed for the automatic mode. Leave empty without a smart meter.
+      default: ""
       selector:
         entity:
           filter:
@@ -363,9 +366,10 @@ actions:
             - state_attr('input_datetime.einspeisung_letzter_befehl', 'timestamp') | float(0)) | abs }}
       abstand: "{{ states('input_number.einspeisung_abstand') | float(2) * 60 - 5 }}"
 
-      netz_ok: "{{ is_number(states(netz)) }}"
+      # Without a smart meter the minimum applies in automatic mode
+      netz_ok: "{{ is_number(states(netz)) if netz else false }}"
       netz_lange_weg: >
-        {{ not netz_ok and (states[netz] is none
+        {{ not netz_ok and (not netz or states[netz] is none
            or (now() - states[netz].last_changed).total_seconds() > 300) }}
 
 
@@ -474,7 +478,7 @@ actions:
           {{ titel }}: {{ (soll if senden or not noetig else ist) | int }} W
           {%- if noetig and not senden %}, then {{ soll }} W{% endif %}
           {%- if gesperrt %}, solar only{% endif %}
-          {%- if art == 'Automatic' and not netz_ok %}, Shelly missing{% endif %}
+          {%- if art == 'Automatic' and not netz_ok %}, {{ 'Shelly missing' if netz else 'no smart meter' }}{% endif %}
         {%- endif %}
 
   - if:

@@ -3,10 +3,10 @@
  * Gehört zum Paket "anker_einspeisung.yaml" (Anker E1600 + MI80 + Shelly Pro 3EM)
  * Ablage: /config/www/einspeisung-card.js
  * Bilder: /config/www/einspeisung/*.webp
- * Ressource: /local/einspeisung-card.js?v=2.6.0 (JavaScript-Modul)
+ * Ressource: /local/einspeisung-card.js?v=2.7.0 (JavaScript-Modul)
  * https://github.com/tortengraeber/anker-e1600-home-assistant (MIT)
  */
-const VERSION = "2.6.0";
+const VERSION = "2.7.0";
 const P = "einspeisung_";
 const NUM = (k) => `input_number.${P}${k}`;
 const TIME = (k) => `input_datetime.${P}${k}`;
@@ -120,7 +120,8 @@ const EN = {
   "Bungalow": "Bungalow",
   "Gezeichnet": "Drawn",
   "Eigenes Foto": "Own photo",
-  "Shelly Pro 3EM Gesamtleistung": "Shelly Pro 3EM total power",
+  "Shelly Pro 3EM Gesamtleistung (optional)": "Shelly Pro 3EM total power (optional)",
+  "Automatik braucht ein Smartmeter, eingespeist wird das Minimum": "Automatic needs a smart meter, the minimum is fed in",
   "Anker Solarleistung": "Anker solar power",
   "Anker Ladestand": "Anker state of charge",
   "Einspeisevorgabe / Lastvorgabe": "System load preset",
@@ -259,7 +260,7 @@ button{cursor:pointer;background:none;border:0;padding:0;touch-action:manipulati
 .wert{padding:0 0 0 10px;border-left:3px solid var(--c)}
 .wert b{display:block;font-size:17px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
 .wert span{font-size:12px;color:var(--leise)}
-.modi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:20px 0 0;padding:4px;border-radius:16px;background:var(--flaeche)}
+.modi{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:4px;margin:20px 0 0;padding:4px;border-radius:16px;background:var(--flaeche)}
 .modi button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 0 8px;border-radius:12px;font-size:13px;color:var(--leise)}
 .modi button[aria-pressed=true]{background:var(--akz);color:var(--text-primary-color,#fff);font-weight:500}
 .modi ha-icon{--mdc-icon-size:22px}
@@ -311,7 +312,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .tabs button{height:42px;border-radius:12px;background:var(--flaeche);font-size:15px;font-variant-numeric:tabular-nums}
 .tabs button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--akz);font-weight:500}
 .tabs button.lauf{color:var(--akz)}
-.art{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:14px;background:var(--flaeche);margin:4px 0}
+.art{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:4px;padding:4px;border-radius:14px;background:var(--flaeche);margin:4px 0}
 .art button{height:38px;border-radius:10px;font-size:14px;color:var(--leise)}
 .art button[aria-pressed=true]{background:var(--ha-card-background,var(--card-background-color,#fff));color:var(--txt);font-weight:500}
 .regeln{margin-top:20px;border-top:1px solid var(--linie)}
@@ -413,7 +414,7 @@ class EinspeisungCard extends HTMLElement {
     });
     const t = (s) => text(seite(), s);
     const L = {
-      netz: "Shelly Pro 3EM Gesamtleistung",
+      netz: "Shelly Pro 3EM Gesamtleistung (optional)",
       pv: "Anker Solarleistung",
       akku: "Anker Ladestand",
       vorgabe: "Einspeisevorgabe / Lastvorgabe",
@@ -823,7 +824,7 @@ class EinspeisungCard extends HTMLElement {
           <div class="werte">
             <div class="wert" style="--c:var(--sonne)"><b id="w_pv">–</b><span>${t("Sonne")}</span></div>
             <div class="wert" style="--c:var(--akku)"><b id="w_akku">–</b><span>${t("Akku")}</span></div>
-            <div class="wert" style="--c:var(--leise)"><b id="w_haus">–</b><span>${t("Haus")}</span></div>
+            <div class="wert" id="wk_haus" style="--c:var(--leise)"><b id="w_haus">–</b><span>${t("Haus")}</span></div>
             <div class="wert" id="wk_netz" style="--c:var(--netz)"><b id="w_netz">–</b><span id="l_netz">${t("Netzbezug")}</span></div>
           </div>
           <div class="modi" role="group" aria-label="${t("Betriebsart")}">${MODI.map(
@@ -1019,6 +1020,7 @@ class EinspeisungCard extends HTMLElement {
     else if (mess === null && (x = /(?:danach|then) (\d+) W/.exec(status))) g = T("werden eingespeist, gleich {w} W", { w: x[1] });
     else if (mess === 0 && soll > 0) g = T("Noch keine Einspeisung gemessen");
     else if (/nur Sonnenstrom|solar only/.test(status)) g = T("nur Sonnenstrom, der Akku wird geschont");
+    else if (/ohne Smartmeter|no smart meter/.test(status)) g = T("Automatik braucht ein Smartmeter, eingespeist wird das Minimum");
     if (/Shelly (fehlt|missing)/.test(status)) g += ". " + T("Shelly liefert keine Werte");
     const sz = this.$("soll");
     sz.hidden = !this._config.messung;
@@ -1042,6 +1044,13 @@ class EinspeisungCard extends HTMLElement {
     this.$$("[data-modus]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.modus === modus));
     this.$$("[data-panel]").forEach((p) => (p.hidden = p.dataset.panel !== modus));
     const artVon = (n) => this._val(SEL("art_" + n));
+    // Ohne Smartmeter entfällt alles, was den Netzbezug braucht. Eine schon
+    // gewählte Automatik bleibt sichtbar, damit man sie umstellen kann.
+    const ohne = !this._config.netz;
+    this.$("wk_haus").hidden = this.$("wk_netz").hidden = ohne;
+    this.$$('[data-modus="Automatik"]').forEach((b) => (b.hidden = ohne && modus !== "Automatik"));
+    this.$$('[data-v="Automatik"]').forEach((b) => (b.hidden = ohne && artVon(b.dataset.art) !== "Automatik"));
+    this.$$(".modi,.art").forEach((g) => g.style.setProperty("--n", [...g.children].filter((b) => !b.hidden).length));
     this.$("p_auto").hidden = !(modus === "Automatik" || (modus === "Zeitplan" && artVon(this._aktTab(m)) === "Automatik"));
 
     this.$("autowerte").hidden = modus !== "Automatik";

@@ -1,6 +1,6 @@
 # Only needed if you do not add the card in the user interface.
 type: custom:einspeisung-card
-netz: sensor.shelly_total_active_power  # CHANGE: Shelly total power
+netz: sensor.shelly_total_active_power  # CHANGE: Shelly total power, omit without a smart meter
 pv: sensor.solarbank_solar_power        # CHANGE: solar power
 akku: sensor.solarbank_state_of_charge   # CHANGE: state of charge
 vorgabe: number.system_load_preset       # CHANGE: system load preset

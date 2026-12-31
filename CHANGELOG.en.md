@@ -2,6 +2,14 @@
 
 [Deutsch](CHANGELOG.md)
 
+## 2.7.0 – 2026-12-31
+
+- The smart meter is optional. Without one, fixed value, schedule with fixed values,
+  solar minimum and battery protection work. Automatic then only feeds in its minimum.
+- Card: without a smart meter, “Auto”, “House” and “Grid import” are hidden
+- Demo: the smart meter can be switched off
+- The package is unchanged except for the version number.
+
 ## 2.6.0 – 2026-12-31
 
 - Card in German and English, follows the language of Home Assistant

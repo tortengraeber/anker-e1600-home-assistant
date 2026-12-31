@@ -2,6 +2,14 @@
 
 [English](CHANGELOG.en.md)
 
+## 2.7.0 – 2026-12-31
+
+- Smartmeter ist optional. Ohne Smartmeter arbeiten Fester Wert, Zeitplan mit festen
+  Werten, PV-Mindestwert und Akkuschutz. Die Automatik speist dann nur ihr Minimum ein.
+- Karte: ohne Smartmeter entfallen „Auto“, „Haus“ und „Netzbezug“
+- Demo: Smartmeter lässt sich abschalten
+- Paket ist bis auf die Versionsnummer unverändert.
+
 ## 2.6.0 – 2026-12-31
 
 - Karte auf Deutsch und Englisch, folgt der Sprache von Home Assistant

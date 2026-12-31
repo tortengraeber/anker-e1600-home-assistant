@@ -114,7 +114,7 @@ SW, NU, NZ, AK, PV = "switch.sw", "number.nu", "sensor.nz", "sensor.ak", "sensor
 bad = 0
 
 
-async def run(fz):
+async def run(fz, smartmeter=True):
     global bad
     tmp = Path(tempfile.mkdtemp())
     for f in ("packages", "blueprints"):
@@ -131,6 +131,9 @@ automation t:
       path: anker/anker_einspeisung.yaml
       input: {netz_sensor: sensor.nz, akku_sensor: sensor.ak, pv_sensor: sensor.pv, abgabe_schalter: switch.sw, vorgabe: number.nu, ladeprio_nummer: number.lp}
 """)
+    if not smartmeter:
+        c = tmp / "configuration.yaml"
+        c.write_text(c.read_text().replace("netz_sensor: sensor.nz, ", ""))
     h = await start(str(tmp))
     st = h.states
     calls = []
@@ -224,6 +227,29 @@ automation t:
         t += D.timedelta(days=t <= l)
         fz.move_to(t.astimezone(D.timezone.utc))
         world(*[float(st.get(x).state) for x in (NZ, AK, PV)])
+
+    if not smartmeter:
+        feed = lambda: int(float(st.get(NU).state)) if st.get(SW).state == "on" else 0
+        await num("pv_min", 0)
+        await sel("modus", "Fester Wert")
+        await tick()
+        ck("Ohne Smartmeter: Fester Wert", 200, feed())
+        await sel("modus", "Zeitplan")
+        await sel("art_2", "Fester Wert")
+        await until(10, 0)
+        await tick(300)
+        ck("Ohne Smartmeter: Zeitplan", 150, feed())
+        world(900, 60, 300)
+        await sel("modus", "Automatik")
+        for _ in range(3):
+            await tick(300)
+        ck("Ohne Smartmeter: Automatik gibt Minimum", 100, feed())
+        ck("Status nennt den Grund", True, S_().endswith("no smart meter" if EN else "ohne Smartmeter"))
+        world(900, 10, 0)
+        await tick(600)
+        ck("Ohne Smartmeter: Akkuschutz", 0, feed())
+        await h.async_stop(force=True)
+        return
 
     print(
         "PV-Start",
@@ -510,5 +536,6 @@ print("Versionen")
 bad += versionen()
 with freezegun.freeze_time("2026-12-28 11:00:00", ignore=["asyncio"]) as fz:
     asyncio.run(run(fz))
+    asyncio.run(run(fz, smartmeter=False))
 print("Fehler:", bad)
 sys.exit(bad > 0)
