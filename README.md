@@ -6,6 +6,9 @@ Steuert die Einspeisung einer Balkon-PV mit Anker Solarbank E1600,
 Wechselrichter MI80 und Shelly Pro 3EM. Alle Werte stellst du in der Oberfläche
 ein, auf Wunsch mit einer eigenen grafischen Dashboard-Karte.
 
+**[▶ Demo ausprobieren](https://tortengraeber.github.io/anker-e1600-home-assistant/demo/)**
+– bedienbar im Browser, mit erfundenen Messwerten.
+
 *English: Home Assistant package, blueprint and dashboard card that control the
 feed-in of an Anker Solarbank E1600 (fixed value, daily schedule or smart meter
 regulation). Documentation and UI are in German.*

@@ -50,7 +50,13 @@ def versionen() -> int:
         for f, m in muster.items()
     }
     print(gefunden)
-    return len(set(gefunden.values())) != 1
+    # Die Demo bringt ihre Symbole selbst mit, sie muss alle der Karte kennen
+    karte = (ROOT / "www/einspeisung-card.js").read_text(encoding="utf-8")
+    demo = (ROOT / "demo/index.html").read_text(encoding="utf-8")
+    fehlt = [i for i in set(re.findall(r"mdi:([a-z0-9-]+)", karte)) if f'"{i}":' not in demo]
+    if fehlt:
+        print("Symbole fehlen in demo/index.html:", fehlt)
+    return (len(set(gefunden.values())) != 1) + bool(fehlt)
 
 
 async def start(config_dir: str) -> HomeAssistant:
