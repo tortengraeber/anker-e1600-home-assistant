@@ -111,7 +111,7 @@ cards:
           - "Zeitplan"
     card:
       type: entities
-      title: Automatik: Feineinstellung
+      title: "Automatik: Feineinstellung"
       entities:
         - entity: input_number.einspeisung_toleranz
           name: "Toleranz"

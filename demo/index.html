@@ -19,13 +19,14 @@ ha-card{background:var(--card-background-color);border-radius:12px;border:1px so
 #fuss{margin:0;font-size:14px;color:var(--secondary-text-color)}#fuss a{color:var(--primary-color)}
 </style></head><body><main>
 <einspeisung-card id="karte"></einspeisung-card>
-<section id="sim"><h2>Demo steuern</h2><p>Erfundene Messwerte. In der Demo schaltet alles sofort, in echt gelten Wartezeiten.</p>
-<label for="s_bild">Bild<span></span><select id="s_bild"><option value="haus">Einfamilienhaus</option><option value="stadt">Stadtwohnung</option><option value="bungalow">Bungalow</option><option value="gezeichnet">Gezeichnet</option></select></label>
-<label for="s_uhr">Uhrzeit<output id="o_uhr"></output><input type="range" id="s_uhr" min="0" max="1435" step="5" value="765"></label>
-<label for="s_pv">Sonne<output id="o_pv"></output><input type="range" id="s_pv" min="0" max="800" step="10" value="340"></label>
-<label for="s_last">Verbrauch im Haus<output id="o_last"></output><input type="range" id="s_last" min="50" max="1500" step="10" value="310"></label>
-<label for="s_soc">Akkustand<output id="o_soc"></output><input type="range" id="s_soc" min="5" max="100" value="62"></label></section>
-<p id="fuss">Demo ohne Verbindung zu echten Geräten. <a href="https://github.com/tortengraeber/anker-e1600-home-assistant">Projekt und Anleitung auf GitHub</a></p>
+<section id="sim"><h2 data-de="Demo steuern" data-en="Demo controls"></h2><p data-de="Erfundene Messwerte. In der Demo schaltet alles sofort, in echt gelten Wartezeiten." data-en="Invented readings. The demo switches instantly, the real system has waiting times."></p>
+<label for="s_spr">Sprache / Language<span></span><select id="s_spr"><option value="de">Deutsch</option><option value="en">English</option></select></label>
+<label for="s_bild"><span data-de="Bild" data-en="Image"></span><span></span><select id="s_bild"><option value="haus" data-de="Einfamilienhaus" data-en="Detached house"></option><option value="stadt" data-de="Stadtwohnung" data-en="City apartment"></option><option value="bungalow">Bungalow</option><option value="gezeichnet" data-de="Gezeichnet" data-en="Drawn"></option></select></label>
+<label for="s_uhr"><span data-de="Uhrzeit" data-en="Time"></span><output id="o_uhr"></output><input type="range" id="s_uhr" min="0" max="1435" step="5" value="765"></label>
+<label for="s_pv"><span data-de="Sonne" data-en="Solar"></span><output id="o_pv"></output><input type="range" id="s_pv" min="0" max="800" step="10" value="340"></label>
+<label for="s_last"><span data-de="Verbrauch im Haus" data-en="House consumption"></span><output id="o_last"></output><input type="range" id="s_last" min="50" max="1500" step="10" value="310"></label>
+<label for="s_soc"><span data-de="Akkustand" data-en="Battery level"></span><output id="o_soc"></output><input type="range" id="s_soc" min="5" max="100" value="62"></label></section>
+<p id="fuss"><span data-de="Demo ohne Verbindung zu echten Geräten." data-en="Demo without a connection to real devices."></span> <a id="projekt" data-de="Projekt und Anleitung auf GitHub" data-en="Project and instructions on GitHub"></a></p>
 </main>
 <!-- Symbole: Material Design Icons, Apache 2.0, pictogrammers.com -->
 <script>
@@ -49,6 +50,14 @@ put('input_datetime.'+E+'pv_von','08:00:00');put('input_datetime.'+E+'pv_bis','1
 put('input_select.'+E+'modus','Zeitplan');put('input_boolean.'+E+'durchleiten','on');put('input_boolean.'+E+'akkusperre','off');put('input_boolean.'+E+'pv_freigabe','off');
 const n=x=>+S['input_number.'+E+x].state,s=(d,x)=>S[d+'.'+E+x].state,M=t=>{const p=t.split(':');return p[0]*60+ +p[1]},C=(a,b,x)=>Math.max(a,Math.min(b,x));
 let ist=0;
+const c=document.createElement('style');c.textContent='ha-card{background:var(--card-background-color);border-radius:12px;border:1px solid var(--divider-color)}';
+let spr=new URLSearchParams(location.search).get('lang')||(/^de/i.test(navigator.language)?'de':'en');if(spr!=='de')spr='en';
+function sprache(x){
+ spr=$('s_spr').value=document.documentElement.lang=x;
+ document.title=x==='de'?'Demo: Einspeisung für Home Assistant':'Demo: feed-in control for Home Assistant';
+ document.querySelectorAll('[data-de]').forEach(e=>e.textContent=e.dataset[x]);
+ $('projekt').href='https://github.com/tortengraeber/anker-e1600-home-assistant'+(x==='de'?'':'/blob/main/README.en.md');
+}
 function calc(pvEingabe){
  const u=+$('s_uhr').value,pv=+$('s_pv').value,last=+$('s_last').value,soc=+$('s_soc').value,mo=s('input_select','modus');
  let nr=0,b=-1,lz=1,mx=-1;for(let i=1;i<5;i++){const t=M(s('input_datetime','start_'+i));if(t<=u&&t>b){nr=i;b=t}if(t>mx){lz=i;mx=t}}nr=nr||lz;
@@ -67,12 +76,13 @@ function calc(pvEingabe){
  put('sensor.pv',pv);put('sensor.akku',soc);const mw=Math.round(ist*.97);put('sensor.messung',mw,{unit_of_measurement:'W'});put('sensor.netz',last-mw);put('number.vorgabe',ist||100);put('switch.abgabe',ist?'on':'off');
  put('sun.sun','x',{elevation:-Math.cos(u/1440*2*Math.PI)*40+4});
  $('o_uhr').textContent=String(u/60|0).padStart(2,'0')+':'+String(u%60).padStart(2,'0');$('o_pv').textContent=pv+' W';$('o_last').textContent=last+' W';$('o_soc').textContent=soc+' %';
- k.hass={states:{...S},callService};
+ k.hass={states:{...S},callService,language:spr};
+ if(!c.isConnected)k.shadowRoot.append(c);
 }
 async function callService(d,x,a){put(a.entity_id,d==='input_boolean'?x.slice(5):a.value??a.option??a.time);calc(/pv_(min|aus)$/.test(a.entity_id))}
 k._jetzt=()=>new Date(2026,5,1,0,+$('s_uhr').value);
 const cfg={bildpfad:'../www/einspeisung/',bild:'haus',pv:'sensor.pv',akku:'sensor.akku',netz:'sensor.netz',vorgabe:'number.vorgabe',schalter:'switch.abgabe',messung:'sensor.messung'};k.setConfig(cfg);$('s_bild').addEventListener('change',e=>k.setConfig({...cfg,bild:e.target.value}));
+$('s_spr').addEventListener('change',e=>{sprache(e.target.value);try{history.replaceState(null,'','?lang='+spr)}catch{}calc()});sprache(spr);
 $('sim').addEventListener('input',()=>calc());calc();
-const c=document.createElement('style');c.textContent='ha-card{background:var(--card-background-color);border-radius:12px;border:1px solid var(--divider-color)}';k.shadowRoot.append(c);
 window.demo={S,calc};}
 </script></body></html>

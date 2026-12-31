@@ -1,0 +1,147 @@
+type: vertical-stack
+cards:
+  - type: entities
+    title: Feed-in
+    entities:
+      - type: simple-entity
+        entity: input_text.einspeisung_status
+        name: "Status"
+      - entity: input_select.einspeisung_modus
+        name: Mode
+  - type: conditional
+    conditions:
+      - condition: state
+        entity: input_select.einspeisung_modus
+        state:
+          - "Fixed value"
+    card:
+      type: entities
+      title: Fixed value
+      entities:
+        - entity: input_number.einspeisung_fest
+          name: "Power"
+  - type: conditional
+    conditions:
+      - condition: state
+        entity: input_select.einspeisung_modus
+        state:
+          - "Schedule"
+    card:
+      type: entities
+      title: Schedule
+      entities:
+        - type: section
+          label: Section 1
+        - entity: input_datetime.einspeisung_start_1
+          name: "Start"
+        - entity: input_select.einspeisung_art_1
+          name: "Type"
+        - entity: input_number.einspeisung_watt_1
+          name: "Power (fixed value)"
+        - entity: input_number.einspeisung_ziel_1
+          name: "Target (automatic)"
+        - entity: input_number.einspeisung_min_1
+          name: "Minimum (automatic)"
+        - entity: input_number.einspeisung_max_1
+          name: "Maximum (automatic)"
+        - type: section
+          label: Section 2
+        - entity: input_datetime.einspeisung_start_2
+          name: "Start"
+        - entity: input_select.einspeisung_art_2
+          name: "Type"
+        - entity: input_number.einspeisung_watt_2
+          name: "Power (fixed value)"
+        - entity: input_number.einspeisung_ziel_2
+          name: "Target (automatic)"
+        - entity: input_number.einspeisung_min_2
+          name: "Minimum (automatic)"
+        - entity: input_number.einspeisung_max_2
+          name: "Maximum (automatic)"
+        - type: section
+          label: Section 3
+        - entity: input_datetime.einspeisung_start_3
+          name: "Start"
+        - entity: input_select.einspeisung_art_3
+          name: "Type"
+        - entity: input_number.einspeisung_watt_3
+          name: "Power (fixed value)"
+        - entity: input_number.einspeisung_ziel_3
+          name: "Target (automatic)"
+        - entity: input_number.einspeisung_min_3
+          name: "Minimum (automatic)"
+        - entity: input_number.einspeisung_max_3
+          name: "Maximum (automatic)"
+        - type: section
+          label: Section 4
+        - entity: input_datetime.einspeisung_start_4
+          name: "Start"
+        - entity: input_select.einspeisung_art_4
+          name: "Type"
+        - entity: input_number.einspeisung_watt_4
+          name: "Power (fixed value)"
+        - entity: input_number.einspeisung_ziel_4
+          name: "Target (automatic)"
+        - entity: input_number.einspeisung_min_4
+          name: "Minimum (automatic)"
+        - entity: input_number.einspeisung_max_4
+          name: "Maximum (automatic)"
+  - type: conditional
+    conditions:
+      - condition: state
+        entity: input_select.einspeisung_modus
+        state:
+          - "Automatic"
+    card:
+      type: entities
+      title: Automatic
+      entities:
+        - entity: input_number.einspeisung_ziel
+          name: "Target grid import"
+        - entity: input_number.einspeisung_min
+          name: "Minimum"
+        - entity: input_number.einspeisung_max
+          name: "Maximum"
+  - type: conditional
+    conditions:
+      - condition: state
+        entity: input_select.einspeisung_modus
+        state:
+          - "Automatic"
+          - "Schedule"
+    card:
+      type: entities
+      title: "Automatic: fine tuning"
+      entities:
+        - entity: input_number.einspeisung_toleranz
+          name: "Tolerance"
+        - entity: input_number.einspeisung_schritt
+          name: "Largest increase per step"
+        - entity: input_number.einspeisung_abstand
+          name: "Time between changes"
+  - type: entities
+    title: Solar minimum
+    entities:
+      - entity: input_number.einspeisung_pv_min
+        name: "Start feed-in at"
+      - entity: input_number.einspeisung_pv_aus
+        name: "Stop below"
+      - entity: input_number.einspeisung_pv_dauer
+        name: "Delay"
+      - entity: input_datetime.einspeisung_pv_von
+        name: "Active from"
+      - entity: input_datetime.einspeisung_pv_bis
+        name: "Active until"
+  - type: entities
+    title: Battery
+    entities:
+      - entity: input_number.einspeisung_akku_min
+        name: "Lower limit"
+      - entity: input_number.einspeisung_akku_hysterese
+        name: "Release after +"
+      - entity: input_number.einspeisung_ladeprio
+        name: "Charge priority limit"
+      - entity: input_boolean.einspeisung_durchleiten
+        name: "Pass solar power through while locked"
+      - entity: input_number.einspeisung_pv_schwelle
+        name: "Pass through from"

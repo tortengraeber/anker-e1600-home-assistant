@@ -1,6 +1,7 @@
 """Lädt Paket und Blueprint in Home Assistant und prüft die Regelung.
 
 Geräte sind simuliert, die Uhr wird mit freezegun vorgestellt.
+Mit dem Argument "en" wird die englische Fassung aus en/ geprüft.
 """
 
 import asyncio
@@ -34,6 +35,12 @@ from homeassistant.helpers import (
 from homeassistant.setup import async_setup_component
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import englisch  # noqa: E402
+
+EN = "en" in sys.argv[1:]
+BASIS = ROOT / "en" if EN else ROOT
+WAHL = {"Aus": "Off", "Fester Wert": "Fixed value", "Zeitplan": "Schedule", "Automatik": "Automatic"}
 
 
 def versionen() -> int:
@@ -44,6 +51,8 @@ def versionen() -> int:
         "blueprints/automation/anker/anker_einspeisung.yaml": r"Version ([\d.]+)",
         "README.md": r"\*\*Version ([\d.]+)\*\*",
         "CHANGELOG.md": r"## ([\d.]+)",
+        "README.en.md": r"\*\*Version ([\d.]+)\*\*",
+        "CHANGELOG.en.md": r"## ([\d.]+)",
     }
     gefunden = {
         f: re.search(m, (ROOT / f).read_text(encoding="utf-8")).group(1)
@@ -56,7 +65,13 @@ def versionen() -> int:
     fehlt = [i for i in set(re.findall(r"mdi:([a-z0-9-]+)", karte)) if f'"{i}":' not in demo]
     if fehlt:
         print("Symbole fehlen in demo/index.html:", fehlt)
-    return (len(set(gefunden.values())) != 1) + bool(fehlt)
+    # Jeder Text der Karte braucht eine englische Übersetzung
+    tabelle = re.search(r"const EN = \{\n(.*?)\n\};", karte, re.S).group(1)
+    kennt = set(re.findall(r'^  "([^"]+)": "', tabelle, re.M))
+    ohne = set(re.findall(r'\b(?:t|T|_t)\(\s*"([^"]+)"', karte)) - kennt
+    if ohne:
+        print("Ohne Übersetzung in der Karte:", ohne)
+    return (len(set(gefunden.values())) != 1) + bool(fehlt) + bool(ohne) + englisch.pruefe()
 
 
 async def start(config_dir: str) -> HomeAssistant:
@@ -103,7 +118,7 @@ async def run(fz):
     global bad
     tmp = Path(tempfile.mkdtemp())
     for f in ("packages", "blueprints"):
-        shutil.copytree(ROOT / f, tmp / f)
+        shutil.copytree(BASIS / f, tmp / f)
     b = tmp / "blueprints/automation/anker/anker_einspeisung.yaml"
     b.write_text(b.read_text().replace("seconds: 5", "milliseconds: 1"))
     (tmp / "configuration.yaml").write_text("""homeassistant:
@@ -181,7 +196,7 @@ automation t:
         await h.services.async_call(
             "input_select",
             "select_option",
-            {"entity_id": "input_select." + P + k, "option": v},
+            {"entity_id": "input_select." + P + k, "option": WAHL.get(v, v) if EN else v},
             blocking=True,
         )
         await settle()

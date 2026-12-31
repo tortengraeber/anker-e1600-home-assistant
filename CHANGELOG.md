@@ -1,5 +1,16 @@
 # Changelog
 
+[English](CHANGELOG.en.md)
+
+## 2.6.0 – 2026-12-31
+
+- Karte auf Deutsch und Englisch, folgt der Sprache von Home Assistant
+- Paket, Blueprint und Dashboard-Dateien zusätzlich auf Englisch im Ordner `en`
+- Englische Anleitung und englischer Changelog, Demo mit Sprachwahl
+- Behoben: `dashboard_einfach.yaml` ließ sich nicht einfügen (fehlende
+  Anführungszeichen in einem Titel)
+- Deutsches Paket und deutscher Blueprint sind bis auf die Versionsnummer unverändert.
+
 ## 2.5.0 – 2026-12-31
 
 - Karte: Zahlenwerte werden mit einem Auswahlrad eingestellt statt mit Plus, Minus

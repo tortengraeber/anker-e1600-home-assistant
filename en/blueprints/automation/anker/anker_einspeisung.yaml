@@ -1,0 +1,544 @@
+blueprint:
+  name: "Anker E1600 feed-in (fixed / schedule / automatic)"
+  description: >
+    Controls power export and load preset of an Anker Solarbank E1600.
+    All values come from the package "anker_einspeisung.yaml" and are set in the
+    user interface. Only select the device entities here.
+    Version 2.6.0
+  domain: automation
+  source_url: https://github.com/tortengraeber/anker-e1600-home-assistant/blob/main/en/blueprints/automation/anker/anker_einspeisung.yaml
+  homeassistant:
+    min_version: "2025.5.0"
+
+  input:
+
+    netz_sensor:
+      name: Shelly Pro 3EM total power
+      description: Sum of all three phases in W. Positive = grid import, negative = feed-in.
+      selector:
+        entity:
+          filter:
+            domain: sensor
+            device_class: power
+
+    akku_sensor:
+      name: Anker state of charge
+      description: Battery level in percent.
+      selector:
+        entity:
+          filter:
+            domain: sensor
+            device_class: battery
+
+    pv_sensor:
+      name: Anker solar power
+      description: Current solar power in W.
+      selector:
+        entity:
+          filter:
+            domain: sensor
+            device_class: power
+
+    abgabe_schalter:
+      name: Allow power export switch
+      description: On = the Solarbank delivers power.
+      selector:
+        entity:
+          filter:
+            domain: switch
+
+    vorgabe:
+      name: System load preset
+      description: Number entity in W that sets the output power.
+      selector:
+        entity:
+          filter:
+            domain: number
+
+    ladeprio_nummer:
+      name: Charge priority limit (optional)
+      description: >
+        Number entity in %. Without a selection the limit is not changed. The
+        current value is adopted from Anker the first time.
+      default: ""
+      selector:
+        entity:
+          filter:
+            domain: number
+
+
+# A new input in the user interface cancels the current run
+mode: restart
+max_exceeded: silent
+
+
+triggers:
+
+  - trigger: time_pattern
+    minutes: "/1"
+    id: takt
+
+  - trigger: state
+    id: eingabe
+    to: ~
+    entity_id:
+      - input_select.einspeisung_modus
+      - input_select.einspeisung_art_1
+      - input_select.einspeisung_art_2
+      - input_select.einspeisung_art_3
+      - input_select.einspeisung_art_4
+      - input_datetime.einspeisung_start_1
+      - input_datetime.einspeisung_start_2
+      - input_datetime.einspeisung_start_3
+      - input_datetime.einspeisung_start_4
+      - input_number.einspeisung_fest
+      - input_number.einspeisung_watt_1
+      - input_number.einspeisung_watt_2
+      - input_number.einspeisung_watt_3
+      - input_number.einspeisung_watt_4
+      - input_number.einspeisung_ziel
+      - input_number.einspeisung_min
+      - input_number.einspeisung_max
+      - input_number.einspeisung_ziel_1
+      - input_number.einspeisung_min_1
+      - input_number.einspeisung_max_1
+      - input_number.einspeisung_ziel_2
+      - input_number.einspeisung_min_2
+      - input_number.einspeisung_max_2
+      - input_number.einspeisung_ziel_3
+      - input_number.einspeisung_min_3
+      - input_number.einspeisung_max_3
+      - input_number.einspeisung_ziel_4
+      - input_number.einspeisung_min_4
+      - input_number.einspeisung_max_4
+      - input_number.einspeisung_akku_min
+      - input_number.einspeisung_akku_hysterese
+      - input_number.einspeisung_pv_schwelle
+      - input_boolean.einspeisung_durchleiten
+      - input_number.einspeisung_pv_min
+      - input_number.einspeisung_pv_aus
+      - input_datetime.einspeisung_pv_von
+      - input_datetime.einspeisung_pv_bis
+
+  - trigger: state
+    id: ladeprio
+    to: ~
+    entity_id: input_number.einspeisung_ladeprio
+
+
+# Adopting the limit for the first time must not trigger a new run
+conditions:
+
+  - condition: template
+    value_template: >
+      {{ trigger.id | default('') != 'ladeprio'
+         or is_state('input_boolean.einspeisung_ladeprio_bereit', 'on') }}
+
+
+actions:
+
+  # ==================================================
+  # 1) DETERMINE THE MODE
+  # ==================================================
+
+  - variables:
+
+      netz: !input netz_sensor
+      akku: !input akku_sensor
+      pv: !input pv_sensor
+      schalter: !input abgabe_schalter
+      nummer: !input vorgabe
+
+      von_hand: "{{ trigger.id | default('') == 'eingabe' }}"
+      modus: "{{ states('input_select.einspeisung_modus') }}"
+
+      # Section with the latest start before now. If there is none yet
+      # today, yesterday's last one continues.
+      abschnitt: >
+        {% set jetzt = now().hour * 3600 + now().minute * 60 + now().second %}
+        {% set ns = namespace(nr=0, best=-1, letzter=1, max=-1) %}
+        {% for i in range(1, 5) %}
+          {% set t = state_attr('input_datetime.einspeisung_start_' ~ i, 'timestamp') | int(0) %}
+          {% if t <= jetzt and t > ns.best %}
+            {% set ns.nr = i %}{% set ns.best = t %}
+          {% endif %}
+          {% if t > ns.max %}
+            {% set ns.letzter = i %}{% set ns.max = t %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.nr if ns.nr > 0 else ns.letzter }}
+
+      art: >
+        {{ states('input_select.einspeisung_art_' ~ abschnitt)
+           if modus == 'Schedule' else modus }}
+
+      fest_watt: >
+        {{ states('input_number.einspeisung_watt_' ~ abschnitt
+                  if modus == 'Schedule' else 'input_number.einspeisung_fest')
+           | float(0) }}
+
+      # Automatic mode in the schedule uses the values of its section
+      zusatz: "{{ '_' ~ abschnitt if modus == 'Schedule' else '' }}"
+
+      titel: "{{ 'Schedule ' ~ abschnitt ~ ', ' ~ art if modus == 'Schedule' else art }}"
+
+
+  # ==================================================
+  # 1b) CHARGE PRIORITY LIMIT
+  # Adopt the value from Anker first, then keep it at the
+  # configured value. Never while paused.
+  # ==================================================
+
+  - variables:
+      limit_nummer: !input ladeprio_nummer
+      limit_ist: "{{ states(limit_nummer) | float(-1) if limit_nummer else -1 }}"
+
+  - if:
+      - condition: template
+        value_template: "{{ limit_ist >= 0 }}"
+    then:
+      - if:
+          - condition: state
+            entity_id: input_boolean.einspeisung_ladeprio_bereit
+            state: "off"
+        then:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.einspeisung_ladeprio
+            data:
+              value: "{{ limit_ist }}"
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.einspeisung_ladeprio_bereit
+        else:
+          - if:
+              - condition: template
+                value_template: >
+                  {{ modus in ['Off', 'Fixed value', 'Schedule', 'Automatic']
+                     and is_number(states('input_number.einspeisung_ladeprio'))
+                     and states('input_number.einspeisung_ladeprio') | float != limit_ist
+                     and (trigger.id | default('') == 'ladeprio'
+                          or (as_timestamp(now()) - state_attr(
+                              'input_datetime.einspeisung_ladeprio_befehl',
+                              'timestamp') | float(0)) | abs >= 600) }}
+            then:
+              - action: input_datetime.set_datetime
+                target:
+                  entity_id: input_datetime.einspeisung_ladeprio_befehl
+                data:
+                  timestamp: "{{ as_timestamp(now()) | int }}"
+              - action: number.set_value
+                continue_on_error: true
+                target:
+                  entity_id: "{{ limit_nummer }}"
+                data:
+                  value: "{{ states('input_number.einspeisung_ladeprio') | float }}"
+
+
+  # ==================================================
+  # 2) PAUSED OR ANKER NOT REACHABLE
+  # ==================================================
+
+  - if:
+      - condition: template
+        value_template: >
+          {{ art not in ['Off', 'Fixed value', 'Automatic']
+             or states(schalter) not in ['on', 'off'] }}
+    then:
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.einspeisung_status
+        data:
+          value: >
+            {{ 'Anker not reachable, waiting'
+               if art in ['Off', 'Fixed value', 'Automatic']
+               else 'Paused: automation does not interfere' }}
+      - stop: "Nothing to do"
+
+
+  # ==================================================
+  # 3) BATTERY LOCK WITH HYSTERESIS
+  # Without a state of charge the last state is kept.
+  # ==================================================
+
+  - variables:
+      soc: "{{ states(akku) | float(-1) }}"
+      soc_min: "{{ states('input_number.einspeisung_akku_min') | float(15) }}"
+      soc_frei: >
+        {{ [100, soc_min + states('input_number.einspeisung_akku_hysterese') | float(5)] | min }}
+      war_gesperrt: "{{ is_state('input_boolean.einspeisung_akkusperre', 'on') }}"
+      gesperrt: >
+        {% if soc < 0 %}{{ war_gesperrt }}
+        {% elif soc <= soc_min %}{{ true }}
+        {% elif soc >= soc_frei %}{{ false }}
+        {% else %}{{ war_gesperrt }}{% endif %}
+
+  - if:
+      - condition: template
+        value_template: "{{ gesperrt != war_gesperrt }}"
+    then:
+      - action: "input_boolean.turn_{{ 'on' if gesperrt else 'off' }}"
+        target:
+          entity_id: input_boolean.einspeisung_akkusperre
+
+
+  # ==================================================
+  # 3b) SOLAR MINIMUM
+  # Switches only after the solar power has been above or below the
+  # threshold for the whole delay. Without a value the state is kept.
+  # ==================================================
+
+  - variables:
+      pv_min: "{{ states('input_number.einspeisung_pv_min') | float(0) }}"
+      pv_aus: "{{ [pv_min, states('input_number.einspeisung_pv_aus') | float(0)] | min }}"
+      pv_war: "{{ is_state('input_boolean.einspeisung_pv_freigabe', 'on') }}"
+      pv_zahl: "{{ states('input_number.einspeisung_pv_zaehler') | int(0) }}"
+      pv_kippt: >
+        {{ is_number(states(pv))
+           and ((states(pv) | float < pv_aus) if pv_war else (states(pv) | float >= pv_min)) }}
+      pv_sofort: >
+        {{ von_hand and trigger.entity_id | default('') in
+           ['input_number.einspeisung_pv_min', 'input_number.einspeisung_pv_aus'] }}
+      pv_neu: >
+        {% if pv_sofort and is_number(states(pv)) %}{{ states(pv) | float >= pv_min }}
+        {% elif pv_kippt and not von_hand
+                and pv_zahl >= states('input_number.einspeisung_pv_dauer') | int(1) %}{{ not pv_war }}
+        {% else %}{{ pv_war }}{% endif %}
+      pv_zahl_neu: >
+        {{ 0 if pv_neu != pv_war or not pv_kippt
+           else pv_zahl if von_hand else [60, pv_zahl + 1] | min }}
+
+      pv_fenster: >
+        {% set j = now().hour * 3600 + now().minute * 60 + now().second %}
+        {% set a = state_attr('input_datetime.einspeisung_pv_von', 'timestamp') | int(0) %}
+        {% set b = state_attr('input_datetime.einspeisung_pv_bis', 'timestamp') | int(0) %}
+        {{ a == b or (a <= j and j < b if a < b else j >= a or j < b) }}
+      pv_sperre: "{{ pv_min > 0 and pv_fenster and not pv_neu }}"
+
+  - if:
+      - condition: template
+        value_template: "{{ pv_neu != pv_war }}"
+    then:
+      - action: "input_boolean.turn_{{ 'on' if pv_neu else 'off' }}"
+        target:
+          entity_id: input_boolean.einspeisung_pv_freigabe
+  - if:
+      - condition: template
+        value_template: "{{ pv_zahl_neu != pv_zahl }}"
+    then:
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.einspeisung_pv_zaehler
+        data:
+          value: "{{ pv_zahl_neu }}"
+
+
+  # ==================================================
+  # 4) CURRENT VALUES, LIMITS AND DELAY
+  # ==================================================
+
+  - variables:
+      ein: "{{ is_state(schalter, 'on') }}"
+      ist: "{{ states(nummer) | float(0) if ein else 0 }}"
+
+      # Limits of the Anker entity take precedence over your own values
+      geraet_min: "{{ [100, state_attr(nummer, 'min') | float(100)] | max }}"
+      geraet_max: "{{ [800, state_attr(nummer, 'max') | float(800)] | min }}"
+      grenze_max: >
+        {{ [geraet_min, [geraet_max, states('input_number.einspeisung_max' ~ zusatz) | float(800)] | min] | max }}
+      grenze_min: >
+        {{ [grenze_max, [geraet_min, states('input_number.einspeisung_min' ~ zusatz) | float(100)] | max] | min }}
+
+      # Enough solar power to pass through? If output is already on,
+      # the threshold is 50 W lower.
+      pv_watt: "{{ states(pv) | float(0) }}"
+      pv_reicht: >
+        {{ is_state('input_boolean.einspeisung_durchleiten', 'on')
+           and pv_watt >= ([geraet_min,
+               states('input_number.einspeisung_pv_schwelle') | float(150)
+               - (50 if ein else 0)] | max) }}
+
+      seit_befehl: >
+        {{ (as_timestamp(now())
+            - state_attr('input_datetime.einspeisung_letzter_befehl', 'timestamp') | float(0)) | abs }}
+      abstand: "{{ states('input_number.einspeisung_abstand') | float(2) * 60 - 5 }}"
+
+      netz_ok: "{{ is_number(states(netz)) }}"
+      netz_lange_weg: >
+        {{ not netz_ok and (states[netz] is none
+           or (now() - states[netz].last_changed).total_seconds() > 300) }}
+
+
+  # ==================================================
+  # 5) AUTOMATIC: AVERAGE THE SHELLY (6 values in 25 s)
+  # Only if a change is allowed again.
+  # ==================================================
+
+  - variables:
+      werte: []
+  - if:
+      - condition: template
+        value_template: >
+          {{ art == 'Automatic' and netz_ok and not pv_sperre
+             and not (gesperrt and not pv_reicht)
+             and (von_hand or seit_befehl >= abstand) }}
+    then:
+      - repeat:
+          count: 6
+          sequence:
+            - if:
+                - condition: template
+                  value_template: "{{ repeat.index > 1 }}"
+              then:
+                - delay:
+                    seconds: 5
+            - variables:
+                werte: >
+                  {{ werte + ([states(netz) | float] if is_number(states(netz)) else []) }}
+
+
+  # ==================================================
+  # 6) CALCULATE THE SETPOINT (0 = output off)
+  # ==================================================
+
+  - variables:
+
+      wunsch: >
+        {% if art == 'Off' %}
+          0
+        {% elif art == 'Fixed value' %}
+          {{ 0 if fest_watt <= 0 else [geraet_min, [geraet_max, fest_watt] | min] | max }}
+        {% elif netz_lange_weg %}
+          {{ grenze_min }}
+        {% elif werte | length == 0 %}
+          {{ [grenze_min, [grenze_max, ist] | min] | max }}
+        {% else %}
+          {% set abw = (werte | sum) / (werte | length)
+                       - states('input_number.einspeisung_ziel' ~ zusatz) | float(30) %}
+          {% set hoch = states('input_number.einspeisung_schritt') | float(100) %}
+          {% if abw | abs <= states('input_number.einspeisung_toleranz') | float(20) %}
+            {% set neu = ist %}
+          {% else %}
+            {% set neu = ist + ([hoch, (abw / 10) | round(0) * 10] | min) %}
+          {% endif %}
+          {{ [grenze_min, [grenze_max, neu] | min] | max }}
+        {% endif %}
+
+      # While the battery is locked, deliver at most what the sun supplies
+      soll: >
+        {% if pv_sperre %}
+          0
+        {% elif not gesperrt or wunsch == 0 %}
+          {{ wunsch | int }}
+        {% elif pv_reicht %}
+          {{ [geraet_min, [wunsch, (pv_watt / 10) | round(0, 'floor') * 10] | min] | max | int }}
+        {% else %}
+          0
+        {% endif %}
+
+      noetig: >
+        {{ ein if soll == 0
+           else (not ein or (is_number(states(nummer)) and soll != states(nummer) | float)) }}
+
+      # Protects Anker cloud and battery: minimum intervals in seconds.
+      # The Anker integration discards increases below 30 s.
+      warten: >
+        {% if von_hand %}
+          {{ 40 if soll > ist else 0 }}
+        {% elif soll == states('input_number.einspeisung_letzter_sollwert') | int(-1) %}
+          600
+        {% elif gesperrt and (soll == 0) == ein %}
+          {{ [300, abstand] | max }}
+        {% elif art == 'Automatic' or gesperrt %}
+          {{ abstand }}
+        {% else %}
+          40
+        {% endif %}
+
+      senden: "{{ noetig and seit_befehl >= warten }}"
+
+
+  # ==================================================
+  # 7) SHOW THE STATUS
+  # ==================================================
+
+  - variables:
+      status: >
+        {% if pv_sperre and wunsch > 0 %}
+          {{ titel }}: off, waiting for {{ pv_min | int }} W of sun
+        {%- elif gesperrt and soll == 0 and wunsch > 0 %}
+          {{ titel }}: off, battery{{ ' ' ~ soc | int ~ ' %' if soc >= 0 }} below lower limit
+        {%- elif soll == 0 %}
+          {{ titel }}{{ ': 0 W' if art != 'Off' }}
+        {%- else %}
+          {{ titel }}: {{ (soll if senden or not noetig else ist) | int }} W
+          {%- if noetig and not senden %}, then {{ soll }} W{% endif %}
+          {%- if gesperrt %}, solar only{% endif %}
+          {%- if art == 'Automatic' and not netz_ok %}, Shelly missing{% endif %}
+        {%- endif %}
+
+  - if:
+      - condition: template
+        value_template: "{{ not is_state('input_text.einspeisung_status', status | trim) }}"
+    then:
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.einspeisung_status
+        data:
+          value: "{{ status | trim }}"
+
+
+  # ==================================================
+  # 8) SEND THE COMMAND
+  # ==================================================
+
+  - condition: template
+    value_template: "{{ senden }}"
+
+  - action: input_datetime.set_datetime
+    target:
+      entity_id: input_datetime.einspeisung_letzter_befehl
+    data:
+      timestamp: "{{ as_timestamp(now()) | int }}"
+
+  - if:
+      - condition: template
+        value_template: "{{ soll == 0 }}"
+    then:
+      - action: switch.turn_off
+        continue_on_error: true
+        target:
+          entity_id: !input abgabe_schalter
+    else:
+      - if:
+          - condition: template
+            value_template: "{{ not ein }}"
+        then:
+          - action: switch.turn_on
+            continue_on_error: true
+            target:
+              entity_id: !input abgabe_schalter
+          - delay:
+              seconds: 5
+      - if:
+          - condition: template
+            value_template: "{{ states(nummer) | float(-1) != soll }}"
+        then:
+          - action: number.set_value
+            continue_on_error: true
+            target:
+              entity_id: !input vorgabe
+            data:
+              value: "{{ soll }}"
+
+  # Remember only at the end: if the run is cancelled before,
+  # the command counts as not sent and is repeated soon.
+  - action: input_number.set_value
+    target:
+      entity_id: input_number.einspeisung_letzter_sollwert
+    data:
+      value: "{{ soll }}"
+
+
+trace:
+  stored_traces: 25

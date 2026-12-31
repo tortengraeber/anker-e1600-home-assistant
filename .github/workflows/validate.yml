@@ -17,5 +17,6 @@ jobs:
           python-version: "3.13"
       - run: pip install -r tests/requirements.txt
       - run: python tests/validate.py
+      - run: python tests/validate.py en
       - run: python v1/tests/validate.py
       - run: node --check www/einspeisung-card.js

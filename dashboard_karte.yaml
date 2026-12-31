@@ -6,5 +6,6 @@ akku: sensor.solarbank_ladestand         # ANPASSEN: Ladestand
 vorgabe: number.system_lastvorgabe       # ANPASSEN: Lastvorgabe
 schalter: switch.erlaube_leistungsabgabe # ANPASSEN: Schalter Leistungsabgabe
 # messung: sensor.shelly_mini_leistung   # optional: gemessene Einspeisung
+# sprache: en                             # de oder en, sonst wie Home Assistant
 # bild: haus                              # haus, stadt, bungalow, gezeichnet oder eigenes
 # bild_eigen: /local/balkon.jpg           # nur bei bild: eigenes

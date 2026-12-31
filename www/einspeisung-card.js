@@ -3,10 +3,10 @@
  * Gehört zum Paket "anker_einspeisung.yaml" (Anker E1600 + MI80 + Shelly Pro 3EM)
  * Ablage: /config/www/einspeisung-card.js
  * Bilder: /config/www/einspeisung/*.webp
- * Ressource: /local/einspeisung-card.js?v=2.5.0 (JavaScript-Modul)
+ * Ressource: /local/einspeisung-card.js?v=2.6.0 (JavaScript-Modul)
  * https://github.com/tortengraeber/anker-e1600-home-assistant (MIT)
  */
-const VERSION = "2.5.0";
+const VERSION = "2.6.0";
 const P = "einspeisung_";
 const NUM = (k) => `input_number.${P}${k}`;
 const TIME = (k) => `input_datetime.${P}${k}`;
@@ -22,6 +22,129 @@ const MODI = [
   ["Zeitplan", "Plan", "mdi:calendar-clock"],
   ["Automatik", "Auto", "mdi:auto-mode"],
 ];
+
+// Der deutsche Text ist der Schlüssel, {…} sind Platzhalter
+const EN = {
+  "Energiefluss zwischen Sonne, Akku, Haus und Netz": "Energy flow between sun, battery, house and grid",
+  "Sonne": "Solar",
+  "Akku": "Battery",
+  "Haus": "House",
+  "Netzbezug": "Grid import",
+  "Ins Netz": "To grid",
+  "Betriebsart": "Mode",
+  "Pause": "Pause",
+  "Aus": "Off",
+  "Fest": "Fixed",
+  "Plan": "Plan",
+  "Auto": "Auto",
+  "Fester Wert": "Fixed value",
+  "Zeitplan": "Schedule",
+  "Automatik": "Automatic",
+  "Die Automation greift nicht ein. Die Solarbank behält ihre letzte Einstellung.": "The automation does not interfere. The Solarbank keeps its last setting.",
+  "Die Abgabe ist ausgeschaltet. Sonnenstrom lädt den Akku.": "Output is switched off. Solar power charges the battery.",
+  "Fester Wert in Watt": "Fixed value in watts",
+  "24 Uhr": "24 h",
+  "Einspeisung nur mit genug Sonne": "Feed-in only with enough sun",
+  "Abschnitt wählen": "Choose section",
+  "Art": "Type",
+  "Beginn": "Start",
+  "Leistung": "Power",
+  "Zielwert Netzbezug": "Target grid import",
+  "Mindestens einspeisen": "Minimum feed-in",
+  "Höchstens einspeisen": "Maximum feed-in",
+  "Feineinstellung": "Fine tuning",
+  "für alle Abschnitte": "for all sections",
+  "Toleranz": "Tolerance",
+  "Größte Erhöhung pro Schritt": "Largest increase per step",
+  "Abstand zwischen Änderungen": "Time between changes",
+  "PV-Mindestwert": "Solar minimum",
+  "Wieder aus unter": "Stop below",
+  "Einspeisen erst ab": "Start feed-in at",
+  "Anpassen": "Adjust",
+  "Wartezeit": "Delay",
+  "Gilt ab": "Active from",
+  "Gilt bis": "Active until",
+  "Akkuschutz": "Battery protection",
+  "Akku-Untergrenze": "Battery lower limit",
+  "Untergrenze": "Lower limit",
+  "Wieder freigeben nach +": "Release after +",
+  "Ladeprioritätslimit": "Charge priority limit",
+  "Ladeprioritätslimit: Wähle die Entität in der Automation aus, dann ist es hier einstellbar.": "Charge priority limit: select the entity in the automation to set it here.",
+  "Unter der Grenze Sonnenstrom durchleiten": "Pass solar power through below the limit",
+  "Durchleiten ab": "Pass through from",
+  "Abbrechen": "Cancel",
+  "Fertig": "Done",
+  "Bestätigen": "Confirm",
+  "Betriebsart ändern?": "Change mode?",
+  "Abschnitt ab {ab} Uhr ändern?": "Change the section starting at {ab}?",
+  "Von „{alt}“ zu „{neu}“ wechseln.": "Switch from “{alt}” to “{neu}”.",
+  "Durchleiten einschalten?": "Turn on pass-through?",
+  "Durchleiten ausschalten?": "Turn off pass-through?",
+  "Unter der Akku-Untergrenze geht Sonnenstrom weiter ins Haus.": "Below the battery limit, solar power still goes to the house.",
+  "Unter der Akku-Untergrenze lädt der Sonnenstrom nur den Akku.": "Below the battery limit, solar power only charges the battery.",
+  "„{name}“ ändern?": "Change “{name}”?",
+  "Von {alt} auf {neu}.": "From {alt} to {neu}.",
+  "Damit ist die Prüfung aus.": "This turns the check off.",
+  "{name}: {wert}, ändern": "{name}: {wert}, change",
+  "Die Helfer der Einspeisung fehlen oder sind veraltet. Lege anker_einspeisung.yaml in /config/packages ab und starte Home Assistant neu.": "The feed-in helpers are missing or outdated. Put anker_einspeisung.yaml into /config/packages and restart Home Assistant.",
+  "werden eingespeist": "being fed in",
+  "Keine Einspeisung": "No feed-in",
+  "Anker ist nicht erreichbar": "Anker is not reachable",
+  "Pause, die Automation greift nicht ein": "Paused, the automation does not interfere",
+  "Wird ausgeschaltet": "Switching off",
+  "Abgabe ist ausgeschaltet": "Output is switched off",
+  "Wartet auf {w} W Sonne": "Waiting for {w} W of sun",
+  "Akku lädt erst bis {p} %": "Battery charges to {p} % first",
+  "werden eingespeist, gleich {w} W": "being fed in, soon {w} W",
+  "Noch keine Einspeisung gemessen": "No feed-in measured yet",
+  "nur Sonnenstrom, der Akku wird geschont": "solar only, the battery is spared",
+  "Shelly liefert keine Werte": "Shelly provides no values",
+  "Messung fehlt, gezeigt wird die Vorgabe": "No measurement, showing the setpoint",
+  "Vorgabe {w} W": "Setpoint {w} W",
+  "Vorgabe aus": "Setpoint off",
+  "gleich {w} W": "soon {w} W",
+  "Abschnitt {n} ab {ab}": "Section {n} from {ab}",
+  "läuft gerade": "running now",
+  "ein ab {w} W": "on from {w} W",
+  "ohne Mindestwert": "no minimum",
+  "aus unter {w} W": "off below {w} W",
+  "Prüfung aus": "check off",
+  "gilt erst ab {ab}": "active from {ab}",
+  "genug Sonne": "enough sun",
+  "zu wenig Sonne": "not enough sun",
+  "nicht unter {p} %": "not below {p} %",
+  "gesperrt bis {p} %": "locked until {p} %",
+  "Akku frei": "battery released",
+  "Einfamilienhaus": "Detached house",
+  "Stadtwohnung": "City apartment",
+  "Bungalow": "Bungalow",
+  "Gezeichnet": "Drawn",
+  "Eigenes Foto": "Own photo",
+  "Shelly Pro 3EM Gesamtleistung": "Shelly Pro 3EM total power",
+  "Anker Solarleistung": "Anker solar power",
+  "Anker Ladestand": "Anker state of charge",
+  "Einspeisevorgabe / Lastvorgabe": "System load preset",
+  "Schalter Leistungsabgabe": "Allow power export switch",
+  "Gemessene Einspeisung, z. B. Shelly Mini (optional)": "Measured feed-in, e.g. Shelly Mini (optional)",
+  "Bild": "Image",
+  "Eigenes Foto: Adresse, z. B. /local/balkon.jpg": "Own photo: address, e.g. /local/balcony.jpg",
+  "Sprache": "Language",
+  "Automatisch": "Automatic (Home Assistant)",
+  "Einspeisung Anker E1600": "Anker E1600 feed-in",
+  "Energiefluss, Betriebsart, Zeitplan und Akkuschutz": "Energy flow, mode, schedule and battery protection",
+};
+const text = (spr, s, v) => {
+  const t = spr === "de" ? s : EN[s] ?? s;
+  return v ? t.replace(/\{(\w+)\}/g, (_, k) => v[k]) : t;
+};
+const deutsch = (l) => /^(de|gsw)\b/i.test(l || "");
+// Sprache der Oberfläche, solange die Karte noch keine Daten hat
+const seite = () => {
+  const h = document.querySelector("home-assistant");
+  return deutsch((h && h.hass && h.hass.language) || document.documentElement.lang || navigator.language) ? "de" : "en";
+};
+// Intern gelten die deutschen Namen, das englische Paket hat englische Auswahlwerte
+const WAHL = { Off: "Aus", "Fixed value": "Fester Wert", Schedule: "Zeitplan", Automatic: "Automatik" };
 
 // Szenen: Leitungen und Akkupegel in Bildkoordinaten (1800 x 600)
 const BILDER = [
@@ -231,8 +354,8 @@ details[open] summary ha-icon{transform:rotate(180deg)}
 }
 `;
 
-const SZENE = `
-<svg class="szene" viewBox="0 0 360 172" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Energiefluss zwischen Sonne, Akku, Haus und Netz">
+const szene = (t) => `
+<svg class="szene" viewBox="0 0 360 172" preserveAspectRatio="xMidYMax meet" role="img" aria-label="${t("Energiefluss zwischen Sonne, Akku, Haus und Netz")}">
   <rect id="sky" x="-700" y="-60" width="1760" height="232"/>
   <g class="stern" id="sterne" fill="#fff"><circle cx="28" cy="24" r="1.2"/><circle cx="84" cy="40" r="1"/><circle cx="118" cy="18" r="1.4"/><circle cx="172" cy="34" r="1"/><circle cx="200" cy="14" r="1.2"/><circle cx="346" cy="22" r="1.2"/><circle cx="60" cy="62" r=".9"/></g>
   <g class="sonne" id="sonne"><circle r="24" fill="#fff" opacity=".22"/><circle r="15" id="scheibe" fill="#ffc53d"/></g>
@@ -275,7 +398,7 @@ class EinspeisungCard extends HTMLElement {
       netz: f("sensor", /shelly.*(total_active_power|gesamt.*(wirk)?leistung)/, /(total_active_power|gesamtwirkleistung)/),
       pv: f("sensor", /(solarbank|anker|e1600).*(solarleistung|solar_power)$/),
       akku: f("sensor", /(solarbank|anker|e1600).*(ladestand|state_of_charge)$/),
-      vorgabe: f("number", /system_(lastvorgabe|einspeisevorgabe|output_preset)/, /(lastvorgabe|einspeisevorgabe)/),
+      vorgabe: f("number", /system_(lastvorgabe|einspeisevorgabe|load_preset|output_preset)/, /(lastvorgabe|einspeisevorgabe|load_preset)/),
       messung: f("sensor", /shelly.*mini.*(power|leistung)$/),
       schalter: f("switch", /(erlaube_leistungsabgabe|allow_power_export|allow_export)/, /leistungsabgabe/),
     };
@@ -288,6 +411,7 @@ class EinspeisungCard extends HTMLElement {
       name,
       selector: { entity: { filter: device_class ? { domain, device_class } : { domain } } },
     });
+    const t = (s) => text(seite(), s);
     const L = {
       netz: "Shelly Pro 3EM Gesamtleistung",
       pv: "Anker Solarleistung",
@@ -297,6 +421,7 @@ class EinspeisungCard extends HTMLElement {
       messung: "Gemessene Einspeisung, z. B. Shelly Mini (optional)",
       bild: "Bild",
       bild_eigen: "Eigenes Foto: Adresse, z. B. /local/balkon.jpg",
+      sprache: "Sprache",
     };
     return {
       schema: [
@@ -308,11 +433,16 @@ class EinspeisungCard extends HTMLElement {
         e("messung", "sensor", "power"),
         {
           name: "bild",
-          selector: { select: { mode: "dropdown", options: BILDER.map(([value, label]) => ({ value, label })) } },
+          selector: { select: { mode: "dropdown", options: BILDER.map(([value, label]) => ({ value, label: t(label) })) } },
         },
         { name: "bild_eigen", selector: { text: {} } },
+        {
+          name: "sprache",
+          selector: { select: { mode: "dropdown", options: [
+            { value: "auto", label: t("Automatisch") }, { value: "de", label: "Deutsch" }, { value: "en", label: "English" }] } },
+        },
       ],
-      computeLabel: (s) => L[s.name] || s.name,
+      computeLabel: (s) => (L[s.name] ? t(L[s.name]) : s.name),
     };
   }
 
@@ -351,6 +481,11 @@ class EinspeisungCard extends HTMLElement {
     return id ? this._hass.states[id] : undefined;
   }
 
+  // Auswahlwerte immer mit den internen Namen
+  _wert(id, s) {
+    return id.startsWith("input_select.") ? WAHL[s.state] || s.state : s.state;
+  }
+
   _zahl(id) {
     const s = this._st(id);
     const v = s ? parseFloat(s.state) : NaN;
@@ -362,13 +497,13 @@ class EinspeisungCard extends HTMLElement {
     const o = this._offen && this._offen[id];
     const s = this._st(id);
     if (o) {
-      const gleich = s && (typeof o.v === "number" ? parseFloat(s.state) === o.v : s.state === o.v);
+      const gleich = s && (typeof o.v === "number" ? parseFloat(s.state) === o.v : this._wert(id, s) === o.v);
       if (o.gesendet && (gleich || Date.now() - o.gesendet > 5000)) delete this._offen[id];
       else return o.v;
     }
     if (!s) return null;
     if (id.startsWith("input_number.")) return parseFloat(s.state) || 0;
-    return s.state;
+    return this._wert(id, s);
   }
 
   // „Wieder aus unter“ wirkt höchstens bis „Einspeisen erst ab“, der gespeicherte Wert bleibt
@@ -389,7 +524,7 @@ class EinspeisungCard extends HTMLElement {
       const d = id.split(".")[0];
       const [dienst, daten] = {
         input_number: ["set_value", { value: v }],
-        input_select: ["select_option", { option: v }],
+        input_select: ["select_option", { option: this._option(id, v) }],
         input_datetime: ["set_datetime", { time: v }],
         input_boolean: [v === "on" ? "turn_on" : "turn_off", {}],
       }[d];
@@ -402,6 +537,12 @@ class EinspeisungCard extends HTMLElement {
     this._sync();
   }
 
+  // Interner Name -> Auswahlwert, den das installierte Paket kennt
+  _option(id, v) {
+    const o = ((this._st(id) || {}).attributes || {}).options || [];
+    return o.includes(v) ? v : o.find((x) => WAHL[x] === v) || v;
+  }
+
   _grenzen(id) {
     const a = (this._st(id) || {}).attributes || {};
     return { min: a.min ?? 0, max: a.max ?? 800, step: a.step ?? 1 };
@@ -412,7 +553,7 @@ class EinspeisungCard extends HTMLElement {
   _frage(id, neu, titel, text) {
     const alt = this._val(id);
     if (neu === alt) return;
-    this._frageAuf({ id, v: neu }, titel, text || `Von „${alt}“ zu „${neu}“ wechseln.`);
+    this._frageAuf({ id, v: neu }, titel, text || this._t("Von „{alt}“ zu „{neu}“ wechseln.", { alt: this._t(alt), neu: this._t(neu) }));
   }
 
   _frageAuf(neu, titel, text) {
@@ -463,8 +604,8 @@ class EinspeisungCard extends HTMLElement {
       if (nehmen && v !== alt) {
         // Der Strich bleibt bis zur Antwort an der neuen Stelle
         const e = k === "m_min" ? "%" : "W";
-        this._frageAuf({ id: E[k], v, vorschau: true }, `„${this.$(k).getAttribute("aria-label")}“ ändern?`,
-          `Von ${alt} ${e} auf ${v} ${e}.` + (k === "m_ein" && !v ? " Damit ist die Prüfung aus." : ""));
+        this._frageAuf({ id: E[k], v, vorschau: true }, this._t("„{name}“ ändern?", { name: this.$(k).getAttribute("aria-label") }),
+          this._t("Von {alt} auf {neu}.", { alt: `${alt} ${e}`, neu: `${v} ${e}` }) + (k === "m_ein" && !v ? " " + this._t("Damit ist die Prüfung aus.") : ""));
         return;
       }
       delete this._offen[E[k]];
@@ -661,89 +802,94 @@ class EinspeisungCard extends HTMLElement {
   // ---------- Aufbau (einmalig) ----------
 
   _bau() {
+    const t = (x) => this._t(x);
+    // Bei Sprachwechsel wird neu aufgebaut
+    this._alt = {};
+    this._bild = undefined;
+    this._rad = this._neu = null;
     const r = this.shadowRoot || this.attachShadow({ mode: "open" });
     r.innerHTML = `<style>${CSS}</style><ha-card>
       <div class="fehlt" id="fehlt" hidden></div>
       <div id="alles">
-      <div class="foto" id="foto" hidden role="img" aria-label="Energiefluss zwischen Sonne, Akku, Haus und Netz">
+      <div class="foto" id="foto" hidden role="img" aria-label="${t("Energiefluss zwischen Sonne, Akku, Haus und Netz")}">
         ${ZEITEN.map((z) => `<img id="i_${z}" alt="">`).join("")}
         <svg viewBox="0 0 1800 600" preserveAspectRatio="xMidYMid slice" id="leitung" aria-hidden="true">
           ${["pv", "haus", "netz"].map((k) => `<path class="bahn" id="b_${k}l"/><path class="fluss" id="g_${k}"/>`).join("")}
           <polygon id="g_akku"/>
         </svg>
-      </div>${SZENE}<div class="innen">
+      </div>${szene(t)}<div class="innen">
         <div>
           <div class="kopf"><div class="gross"><span id="watt">–</span><small>W</small></div><div class="grund"><div id="grund" aria-live="polite"></div><div class="soll" id="soll" hidden></div></div></div>
           <div class="werte">
-            <div class="wert" style="--c:var(--sonne)"><b id="w_pv">–</b><span>Sonne</span></div>
-            <div class="wert" style="--c:var(--akku)"><b id="w_akku">–</b><span>Akku</span></div>
-            <div class="wert" style="--c:var(--leise)"><b id="w_haus">–</b><span>Haus</span></div>
-            <div class="wert" id="wk_netz" style="--c:var(--netz)"><b id="w_netz">–</b><span id="l_netz">Netzbezug</span></div>
+            <div class="wert" style="--c:var(--sonne)"><b id="w_pv">–</b><span>${t("Sonne")}</span></div>
+            <div class="wert" style="--c:var(--akku)"><b id="w_akku">–</b><span>${t("Akku")}</span></div>
+            <div class="wert" style="--c:var(--leise)"><b id="w_haus">–</b><span>${t("Haus")}</span></div>
+            <div class="wert" id="wk_netz" style="--c:var(--netz)"><b id="w_netz">–</b><span id="l_netz">${t("Netzbezug")}</span></div>
           </div>
-          <div class="modi" role="group" aria-label="Betriebsart">${MODI.map(
-            ([v, l, i]) => `<button type="button" data-modus="${v}" aria-label="${v}"><ha-icon icon="${i}"></ha-icon>${l}</button>`
+          <div class="modi" role="group" aria-label="${t("Betriebsart")}">${MODI.map(
+            ([v, l, i]) => `<button type="button" data-modus="${v}" aria-label="${t(v)}"><ha-icon icon="${i}"></ha-icon>${t(l)}</button>`
           ).join("")}</div>
 
-          <div class="panel" data-panel="Pause"><p class="hinweis">Die Automation greift nicht ein. Die Solarbank behält ihre letzte Einstellung.</p></div>
-          <div class="panel" data-panel="Aus"><p class="hinweis">Die Abgabe ist ausgeschaltet. Sonnenstrom lädt den Akku.</p></div>
+          <div class="panel" data-panel="Pause"><p class="hinweis">${t("Die Automation greift nicht ein. Die Solarbank behält ihre letzte Einstellung.")}</p></div>
+          <div class="panel" data-panel="Aus"><p class="hinweis">${t("Die Abgabe ist ausgeschaltet. Sonnenstrom lädt den Akku.")}</p></div>
 
           <div class="panel" data-panel="Fester Wert">
-            <div class="regler"><input type="range" id="fest" min="0" max="800" step="10" aria-label="Fester Wert in Watt"><button type="button" class="zahl" data-num="${NUM("fest")}" data-lbl="Fester Wert" data-unit="W" aria-haspopup="dialog"></button></div>
+            <div class="regler"><input type="range" id="fest" min="0" max="800" step="10" aria-label="${t("Fester Wert in Watt")}"><button type="button" class="zahl" data-num="${NUM("fest")}" data-lbl="${t("Fester Wert")}" data-unit="W" aria-haspopup="dialog"></button></div>
           </div>
 
           <div class="panel" data-panel="Zeitplan">
             <div class="tag" id="tag"></div>
             <div class="pvzeit" id="pvzeit"></div>
-            <div class="std"><span>0</span><span>6</span><span>12</span><span>18</span><span>24 Uhr</span></div>
-            <div class="legende" id="leg"><i></i>Einspeisung nur mit genug Sonne</div>
-            <div class="tabs" role="group" aria-label="Abschnitt wählen">${NRS.map((n) => `<button type="button" data-tab="${n}"></button>`).join("")}</div>
+            <div class="std"><span>0</span><span>6</span><span>12</span><span>18</span><span>${t("24 Uhr")}</span></div>
+            <div class="legende" id="leg"><i></i>${t("Einspeisung nur mit genug Sonne")}</div>
+            <div class="tabs" role="group" aria-label="${t("Abschnitt wählen")}">${NRS.map((n) => `<button type="button" data-tab="${n}"></button>`).join("")}</div>
             ${NRS.map(
               (n) => `<div data-abschnitt="${n}">
-                <div class="art" role="group" aria-label="Art">${["Fester Wert", "Automatik", "Aus"]
-                  .map((a) => `<button type="button" data-art="${n}" data-v="${a}">${a}</button>`).join("")}</div>
-                ${zeit(TIME("start_" + n), "Beginn")}
-                <div data-nurfest="${n}">${step(NUM("watt_" + n), "Leistung", "W")}</div>
-                <div data-nurauto="${n}">${step(NUM("ziel_" + n), "Zielwert Netzbezug", "W")}${step(NUM("min_" + n), "Mindestens einspeisen", "W")}${step(NUM("max_" + n), "Höchstens einspeisen", "W")}</div>
+                <div class="art" role="group" aria-label="${t("Art")}">${["Fester Wert", "Automatik", "Aus"]
+                  .map((a) => `<button type="button" data-art="${n}" data-v="${a}">${t(a)}</button>`).join("")}</div>
+                ${zeit(TIME("start_" + n), t("Beginn"))}
+                <div data-nurfest="${n}">${step(NUM("watt_" + n), t("Leistung"), "W")}</div>
+                <div data-nurauto="${n}">${step(NUM("ziel_" + n), t("Zielwert Netzbezug"), "W")}${step(NUM("min_" + n), t("Mindestens einspeisen"), "W")}${step(NUM("max_" + n), t("Höchstens einspeisen"), "W")}</div>
               </div>`
             ).join("")}
           </div>
 
           <div class="panel" id="p_auto">
             <div id="autowerte">
-              ${step(NUM("ziel"), "Zielwert Netzbezug", "W")}
-              ${step(NUM("min"), "Mindestens einspeisen", "W")}
-              ${step(NUM("max"), "Höchstens einspeisen", "W")}
+              ${step(NUM("ziel"), t("Zielwert Netzbezug"), "W")}
+              ${step(NUM("min"), t("Mindestens einspeisen"), "W")}
+              ${step(NUM("max"), t("Höchstens einspeisen"), "W")}
             </div>
             <div>
-              ${mehr(`Feineinstellung<span id="f_alle">&nbsp;für alle Abschnitte</span>`, step(NUM("toleranz"), "Toleranz", "W") + step(NUM("schritt"), "Größte Erhöhung pro Schritt", "W") + step(NUM("abstand"), "Abstand zwischen Änderungen", "min"))}
+              ${mehr(`${t("Feineinstellung")}<span id="f_alle">&nbsp;${t("für alle Abschnitte")}</span>`, step(NUM("toleranz"), t("Toleranz"), "W") + step(NUM("schritt"), t("Größte Erhöhung pro Schritt"), "W") + step(NUM("abstand"), t("Abstand zwischen Änderungen"), "min"))}
             </div>
           </div>
         </div>
 
         <div class="regeln">
           <div class="regel" style="--c:var(--sonne)">
-            <div class="rkopf"><ha-icon icon="mdi:weather-sunny"></ha-icon><b>PV-Mindestwert</b><span id="r_pv"></span></div>
+            <div class="rkopf"><ha-icon icon="mdi:weather-sunny"></ha-icon><b>${t("PV-Mindestwert")}</b><span id="r_pv"></span></div>
             <div class="balken" id="pvbalken"><div class="voll" id="b_pv"></div>
-              <div class="griff" id="m_aus" role="slider" tabindex="0" aria-label="Wieder aus unter"></div><div class="griff" id="m_ein" role="slider" tabindex="0" aria-label="Einspeisen erst ab"></div></div>
+              <div class="griff" id="m_aus" role="slider" tabindex="0" aria-label="${t("Wieder aus unter")}"></div><div class="griff" id="m_ein" role="slider" tabindex="0" aria-label="${t("Einspeisen erst ab")}"></div></div>
             <div class="enden"><span id="t_aus"></span><span id="t_ein"></span></div>
-            ${mehr("Anpassen", step(NUM("pv_min"), "Einspeisen erst ab", "W") + step(NUM("pv_aus"), "Wieder aus unter", "W") + step(NUM("pv_dauer"), "Wartezeit", "min") + zeit(TIME("pv_von"), "Gilt ab") + zeit(TIME("pv_bis"), "Gilt bis"))}
+            ${mehr(t("Anpassen"), step(NUM("pv_min"), t("Einspeisen erst ab"), "W") + step(NUM("pv_aus"), t("Wieder aus unter"), "W") + step(NUM("pv_dauer"), t("Wartezeit"), "min") + zeit(TIME("pv_von"), t("Gilt ab")) + zeit(TIME("pv_bis"), t("Gilt bis")))}
           </div>
           <div class="regel" style="--c:var(--akku)">
-            <div class="rkopf"><ha-icon icon="mdi:battery-heart-variant"></ha-icon><b>Akkuschutz</b><span id="r_akku"></span></div>
-            <div class="balken" id="akkubalken"><div class="voll" id="b_akku"></div><div class="griff" id="m_min" role="slider" tabindex="0" aria-label="Akku-Untergrenze"></div></div>
+            <div class="rkopf"><ha-icon icon="mdi:battery-heart-variant"></ha-icon><b>${t("Akkuschutz")}</b><span id="r_akku"></span></div>
+            <div class="balken" id="akkubalken"><div class="voll" id="b_akku"></div><div class="griff" id="m_min" role="slider" tabindex="0" aria-label="${t("Akku-Untergrenze")}"></div></div>
             <div class="marken"><span id="t_min"></span></div>
-            ${mehr("Anpassen", step(NUM("akku_min"), "Untergrenze", "%") + step(NUM("akku_hysterese"), "Wieder freigeben nach +", "%") +
-              `<div id="lp">${step(NUM("ladeprio"), "Ladeprioritätslimit", "%")}</div><p class="hinweis" id="lp_h">Ladeprioritätslimit: Wähle die Entität in der Automation aus, dann ist es hier einstellbar.</p>` +
-              `<div class="row"><span class="lbl" id="dl_l">Unter der Grenze Sonnenstrom durchleiten</span><button type="button" class="schalter" role="switch" id="dl" aria-labelledby="dl_l"></button></div>` +
-              step(NUM("pv_schwelle"), "Durchleiten ab", "W"))}
+            ${mehr(t("Anpassen"), step(NUM("akku_min"), t("Untergrenze"), "%") + step(NUM("akku_hysterese"), t("Wieder freigeben nach +"), "%") +
+              `<div id="lp">${step(NUM("ladeprio"), t("Ladeprioritätslimit"), "%")}</div><p class="hinweis" id="lp_h">${t("Ladeprioritätslimit: Wähle die Entität in der Automation aus, dann ist es hier einstellbar.")}</p>` +
+              `<div class="row"><span class="lbl" id="dl_l">${t("Unter der Grenze Sonnenstrom durchleiten")}</span><button type="button" class="schalter" role="switch" id="dl" aria-labelledby="dl_l"></button></div>` +
+              step(NUM("pv_schwelle"), t("Durchleiten ab"), "W"))}
           </div>
         </div>
       </div><div class="ver">Version ${VERSION}</div></div></ha-card>
       <dialog class="rad" id="rad" aria-labelledby="rad_t"><h3 id="rad_t"></h3>
         <div class="radw"><i id="rad_u"></i><div class="rolle" id="rolle" tabindex="0" role="spinbutton" aria-labelledby="rad_t"></div></div>
-        <div class="radf"><button type="button" data-rad="ab">Abbrechen</button><button type="button" data-rad="ok">Fertig</button></div></dialog>
+        <div class="radf"><button type="button" data-rad="ab">${t("Abbrechen")}</button><button type="button" data-rad="ok">${t("Fertig")}</button></div></dialog>
       <dialog class="rad frage" id="frage" role="alertdialog" aria-labelledby="frage_t" aria-describedby="frage_x"><b id="frage_t"></b><p id="frage_x"></p>
-        <div class="radf"><button type="button" data-frage="nein">Abbrechen</button><button type="button" data-frage="ja">Bestätigen</button></div></dialog>`;
+        <div class="radf"><button type="button" data-frage="nein">${t("Abbrechen")}</button><button type="button" data-frage="ja">${t("Bestätigen")}</button></div></dialog>`;
 
     this.$ = (id) => r.getElementById(id);
     this.$$ = (q) => [...r.querySelectorAll(q)];
@@ -752,26 +898,26 @@ class EinspeisungCard extends HTMLElement {
       this._sync();
     }));
 
-    r.addEventListener("click", (ev) => {
+    if (!this._klick) r.addEventListener("click", (this._klick = (ev) => {
       const b = ev.target.closest("button");
       if (!b) return;
       const d = b.dataset;
-      if (d.modus) this._frage(MODUS, d.modus, "Betriebsart ändern?");
+      if (d.modus) this._frage(MODUS, d.modus, this._t("Betriebsart ändern?"));
       else if (d.frage) this._antwort(d.frage === "ja");
       else if (d.tab) { this._tab = +d.tab; this._sync(); }
       else if (d.art) {
         const ab = String(this._val(TIME("start_" + d.art)) || "").slice(0, 5);
-        this._frage(SEL("art_" + d.art), d.v, `Abschnitt ab ${ab} Uhr ändern?`);
+        this._frage(SEL("art_" + d.art), d.v, this._t("Abschnitt ab {ab} Uhr ändern?", { ab }));
       }
       else if (b.id === "dl") {
         const an = this._val(DURCH) !== "on";
-        this._frage(DURCH, an ? "on" : "off", `Durchleiten ${an ? "einschalten" : "ausschalten"}?`, an
+        this._frage(DURCH, an ? "on" : "off", this._t(an ? "Durchleiten einschalten?" : "Durchleiten ausschalten?"), this._t(an
           ? "Unter der Akku-Untergrenze geht Sonnenstrom weiter ins Haus."
-          : "Unter der Akku-Untergrenze lädt der Sonnenstrom nur den Akku.");
+          : "Unter der Akku-Untergrenze lädt der Sonnenstrom nur den Akku."));
       }
       else if (d.num) this._radAuf(b);
       else if (d.rad) this._radEnde(d.rad === "ok");
-    });
+    }));
     this._radBau();
     const q = this.$("frage");
     q.addEventListener("keydown", (ev) => ev.stopPropagation());
@@ -794,6 +940,10 @@ class EinspeisungCard extends HTMLElement {
     });
   }
 
+  _t(s, v) {
+    return text(this._spr, s, v);
+  }
+
   // Nur schreiben, wenn sich etwas ändert: unnötige DOM-Ersetzungen lassen die Seite auf dem iPhone/iPad springen
   _txt(id, v) {
     const e = this.$(id), t = String(v);
@@ -812,13 +962,19 @@ class EinspeisungCard extends HTMLElement {
 
   _sync() {
     if (!this._hass || !this._config) return;
-    if (!this.$) this._bau();
+    const w0 = this._config.sprache;
+    const spr = w0 === "de" || w0 === "en" ? w0 : deutsch((this._hass.locale || {}).language || this._hass.language || navigator.language) ? "de" : "en";
+    if (!this.$ || spr !== this._spr) {
+      this._spr = spr;
+      this._bau();
+    }
+    const T = (x, v) => this._t(x, v);
     const fehlt = !this._st(MODUS) || !this._st(NUM("pv_min")) || !this._st(NUM("ladeprio"));
     this.$("fehlt").hidden = !fehlt;
     this.$("alles").hidden = fehlt;
     if (fehlt) {
       this.$("fehlt").textContent =
-        "Die Helfer der Einspeisung fehlen oder sind veraltet. Lege anker_einspeisung.yaml in /config/packages ab und starte Home Assistant neu.";
+        T("Die Helfer der Einspeisung fehlen oder sind veraltet. Lege anker_einspeisung.yaml in /config/packages ab und starte Home Assistant neu.");
       return;
     }
     const jetzt = this._jetzt ? this._jetzt() : new Date();
@@ -835,7 +991,7 @@ class EinspeisungCard extends HTMLElement {
     if (sch && sch.state === "off") ab = 0;
     if (ab === null) {
       const t = /: (\d+) W/.exec(status);
-      ab = t ? +t[1] : /aus/i.test(status) ? 0 : null;
+      ab = t ? +t[1] : /\b(aus|off)\b/i.test(status) ? 0 : null;
     }
 
     // Gemessene Einspeisung hat Vorrang vor der Vorgabe. Das Vorzeichen hängt
@@ -853,22 +1009,22 @@ class EinspeisungCard extends HTMLElement {
     const w = (x) => (x === null ? "–" : `${Math.round(x)} W`);
     this._txt("watt", ab === null ? "–" : Math.round(ab));
     const frei = Math.min(100, this._val(NUM("akku_min")) + this._val(NUM("akku_hysterese")));
-    let g = ab > 0 ? "werden eingespeist" : "Keine Einspeisung";
+    let g = T(ab > 0 ? "werden eingespeist" : "Keine Einspeisung");
     let x;
-    if (/nicht erreichbar/.test(status)) g = "Anker ist nicht erreichbar";
-    else if (modus === "Pause") g = "Pause, die Automation greift nicht ein";
-    else if (modus === "Aus") g = ab > 0 ? "Wird ausgeschaltet" : "Abgabe ist ausgeschaltet";
-    else if ((x = /wartet auf (\d+) W/.exec(status))) g = `Wartet auf ${x[1]} W Sonne`;
-    else if (/unter Untergrenze/.test(status)) g = `Akku lädt erst bis ${frei} %`;
-    else if (mess === null && (x = /danach (\d+) W/.exec(status))) g = `werden eingespeist, gleich ${x[1]} W`;
-    else if (mess === 0 && soll > 0) g = "Noch keine Einspeisung gemessen";
-    else if (/nur Sonnenstrom/.test(status)) g = "nur Sonnenstrom, der Akku wird geschont";
-    if (/Shelly fehlt/.test(status)) g += ". Shelly liefert keine Werte";
+    if (/nicht erreichbar|not reachable/.test(status)) g = T("Anker ist nicht erreichbar");
+    else if (modus === "Pause") g = T("Pause, die Automation greift nicht ein");
+    else if (modus === "Aus") g = T(ab > 0 ? "Wird ausgeschaltet" : "Abgabe ist ausgeschaltet");
+    else if ((x = /(?:wartet auf|waiting for) (\d+) W/.exec(status))) g = T("Wartet auf {w} W Sonne", { w: x[1] });
+    else if (/unter Untergrenze|below lower limit/.test(status)) g = T("Akku lädt erst bis {p} %", { p: frei });
+    else if (mess === null && (x = /(?:danach|then) (\d+) W/.exec(status))) g = T("werden eingespeist, gleich {w} W", { w: x[1] });
+    else if (mess === 0 && soll > 0) g = T("Noch keine Einspeisung gemessen");
+    else if (/nur Sonnenstrom|solar only/.test(status)) g = T("nur Sonnenstrom, der Akku wird geschont");
+    if (/Shelly (fehlt|missing)/.test(status)) g += ". " + T("Shelly liefert keine Werte");
     const sz = this.$("soll");
     sz.hidden = !this._config.messung;
-    x = /danach (\d+) W/.exec(status);
-    const szText = mess === null ? "Messung fehlt, gezeigt wird die Vorgabe"
-      : soll === null ? "" : (soll > 0 ? `Vorgabe ${Math.round(soll)} W` : "Vorgabe aus") + (x ? `, gleich ${x[1]} W` : "");
+    x = /(?:danach|then) (\d+) W/.exec(status);
+    const szText = mess === null ? T("Messung fehlt, gezeigt wird die Vorgabe")
+      : soll === null ? "" : (soll > 0 ? T("Vorgabe {w} W", { w: Math.round(soll) }) : T("Vorgabe aus")) + (x ? ", " + T("gleich {w} W", { w: x[1] }) : "");
     this._txt("soll", szText);
     if (this.$("grund").textContent !== g) this._txt("grund", g);
 
@@ -877,7 +1033,7 @@ class EinspeisungCard extends HTMLElement {
     this._txt("w_haus", netz === null || ab === null ? "–" : w(Math.max(0, netz + ab)));
     this._txt("w_netz", netz === null ? "–" : w(Math.abs(netz)));
     const rueck = netz !== null && netz < 0;
-    this._txt("l_netz", rueck ? "Ins Netz" : "Netzbezug");
+    this._txt("l_netz", T(rueck ? "Ins Netz" : "Netzbezug"));
     this.$("wk_netz").style.setProperty("--c", rueck ? "var(--rueck)" : "var(--netz)");
 
     this._szene(jetzt, pv, akku, netz, ab);
@@ -896,7 +1052,7 @@ class EinspeisungCard extends HTMLElement {
       const t = `${Math.round(this._wirksam(b.dataset.num))} ${b.dataset.unit}`;
       if (b.textContent === t) return;
       b.textContent = t;
-      b.setAttribute("aria-label", `${b.dataset.lbl}: ${t}, ändern`);
+      b.setAttribute("aria-label", T("{name}: {wert}, ändern", { name: b.dataset.lbl, wert: t }));
     });
     this.$$("[data-time]").forEach((i) => {
       if (i !== akt) i.value = String(this._val(i.dataset.time) || "").slice(0, 5);
@@ -943,7 +1099,7 @@ class EinspeisungCard extends HTMLElement {
         const aus = art === "Aus" || (art === "Fester Wert" && !watt);
         const h = aus ? 24 : art === "Automatik" ? 78 : 26 + (watt / 800) * 72;
         const b = ((e - a) / 1440) * 100;
-        const text = b < 9 ? "" : aus ? "Aus" : art === "Automatik" ? "Auto" : b < 13 ? watt : `${watt} W`;
+        const text = b < 9 ? "" : aus ? this._t("Aus") : art === "Automatik" ? this._t("Auto") : b < 13 ? watt : `${watt} W`;
         return `<button type="button" tabindex="-1" aria-hidden="true" data-tab="${n}" class="block${aus ? " off" : art === "Automatik" ? " auto" : ""}${n === tab ? " gew" : ""}" style="left:${(a / 1440) * 100}%;width:${b}%;height:${h}px">${text}</button>`;
       }).join("") + `<div class="jetzt" style="left:${(m / 1440) * 100}%"></div>`;
     this._html("tag", tagHtml);
@@ -959,7 +1115,7 @@ class EinspeisungCard extends HTMLElement {
       const n = +b.dataset.tab;
       const t = String(this._val(TIME("start_" + n)) || "").slice(0, 5);
       if (b.textContent !== t) b.textContent = t;
-      b.setAttribute("aria-label", `Abschnitt ${n} ab ${t}${n === lauf ? ", läuft gerade" : ""}`);
+      b.setAttribute("aria-label", this._t("Abschnitt {n} ab {ab}", { n, ab: t }) + (n === lauf ? ", " + this._t("läuft gerade") : ""));
       b.setAttribute("aria-pressed", n === tab);
       b.classList.toggle("lauf", n === lauf);
     });
@@ -988,11 +1144,11 @@ class EinspeisungCard extends HTMLElement {
       e.setAttribute("aria-valuenow", v);
       e.setAttribute("aria-valuetext", `${v} W`);
     });
-    this._txt("t_ein", ein > 0 ? `ein ab ${ein} W` : "ohne Mindestwert");
-    this._txt("t_aus", `aus unter ${aus} W`);
-    this._txt("r_pv", ein <= 0 ? "Prüfung aus"
-      : !gilt ? `gilt erst ab ${pad(Math.floor(von / 60))}:${pad(von % 60)}`
-      : frei ? "genug Sonne" : "zu wenig Sonne");
+    this._txt("t_ein", ein > 0 ? this._t("ein ab {w} W", { w: ein }) : this._t("ohne Mindestwert"));
+    this._txt("t_aus", this._t("aus unter {w} W", { w: aus }));
+    this._txt("r_pv", ein <= 0 ? this._t("Prüfung aus")
+      : !gilt ? this._t("gilt erst ab {ab}", { ab: `${pad(Math.floor(von / 60))}:${pad(von % 60)}` })
+      : this._t(frei ? "genug Sonne" : "zu wenig Sonne"));
 
     const min = this._val(NUM("akku_min"));
     const gesperrt = (this._st(`input_boolean.${P}akkusperre`) || {}).state === "on";
@@ -1004,13 +1160,13 @@ class EinspeisungCard extends HTMLElement {
     mg.setAttribute("aria-valuenow", min);
     mg.setAttribute("aria-valuetext", `${min} %`);
     const t = this.$("t_min");
-    this._txt("t_min", `nicht unter ${min} %`);
+    this._txt("t_min", this._t("nicht unter {p} %", { p: min }));
     t.classList.toggle("li", min > 60);
     t.style.left = `${min}%`;
     const lp = (this._st(`input_boolean.${P}ladeprio_bereit`) || {}).state === "on";
     this.$("lp").hidden = !lp;
     this.$("lp_h").hidden = lp;
-    this._txt("r_akku", gesperrt ? `gesperrt bis ${Math.min(100, min + this._val(NUM("akku_hysterese")))} %` : "Akku frei");
+    this._txt("r_akku", gesperrt ? this._t("gesperrt bis {p} %", { p: Math.min(100, min + this._val(NUM("akku_hysterese"))) }) : this._t("Akku frei"));
   }
 
   // Gewähltes Bild; fehlt eine Datei, erscheint die gezeichnete Szene
@@ -1109,8 +1265,8 @@ if (!customElements.get("einspeisung-card")) {
   window.customCards = window.customCards || [];
   window.customCards.push({
     type: "einspeisung-card",
-    name: "Einspeisung Anker E1600",
-    description: "Energiefluss, Betriebsart, Zeitplan und Akkuschutz",
+    name: text(seite(), "Einspeisung Anker E1600"),
+    description: text(seite(), "Energiefluss, Betriebsart, Zeitplan und Akkuschutz"),
     preview: true,
   });
   console.info(`einspeisung-card ${VERSION}`);

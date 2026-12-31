@@ -1,17 +1,19 @@
 # Anker E1600 – Einspeisung für Home Assistant
 
-**Version 2.5.0** · [Änderungen](CHANGELOG.md) · [MIT-Lizenz](LICENSE)
+**Deutsch** · [English](README.en.md)
+
+**Version 2.6.0** · [Änderungen](CHANGELOG.md) · [MIT-Lizenz](LICENSE)
 
 Steuert die Einspeisung einer Balkon-PV mit Anker Solarbank E1600,
 Wechselrichter MI80 und Shelly Pro 3EM. Alle Werte stellst du in der Oberfläche
 ein, auf Wunsch mit einer eigenen grafischen Dashboard-Karte.
 
-**[▶ Demo ausprobieren](https://tortengraeber.github.io/anker-e1600-home-assistant/demo/)**
+**[▶ Demo ausprobieren](https://tortengraeber.github.io/anker-e1600-home-assistant/demo/?lang=de)**
 – bedienbar im Browser, mit erfundenen Messwerten.
 
 *English: Home Assistant package, blueprint and dashboard card that control the
 feed-in of an Anker Solarbank E1600 (fixed value, daily schedule or smart meter
-regulation). Documentation and UI are in German.*
+regulation). Fully available in English, see [README.en.md](README.en.md).*
 
 | Tag, Zeitplan | Abend, wartet auf Sonne | Nacht, dunkles Design |
 |---|---|---|
@@ -40,6 +42,7 @@ regulation). Documentation and UI are in German.*
 - Karte mit Energiefluss, Tagesleiste, hellem und dunklem Design
 - Werte per Auswahlrad einstellen, Grenzen direkt auf den Balken verschieben
 - Rückfrage gegen versehentliches Umschalten beim Scrollen
+- Alles auf Deutsch und Englisch, die Karte folgt der Sprache von Home Assistant
 
 ## Inhalt des Pakets
 
@@ -51,6 +54,7 @@ regulation). Documentation and UI are in German.*
 | `www/einspeisung/` | Bilder für die Karte | `/config/www/einspeisung/` |
 | `dashboard_karte.yaml` | Code zum Einfügen der grafischen Karte | ins Dashboard einfügen |
 | `dashboard_einfach.yaml` | Ersatz mit Standardkarten, ohne Grafik | nur bei Bedarf |
+| `en/` | alles auf Englisch, siehe [README.en.md](README.en.md) | statt der deutschen Dateien |
 
 ## Voraussetzungen
 
@@ -120,7 +124,7 @@ Schalter oder dieselbe Vorgabe ändern.
 1. Im eigenen Profil (unten links auf den Namen) den „Erweiterten Modus“
    einschalten, falls der nächste Menüpunkt fehlt.
 2. Einstellungen > Dashboards > Drei-Punkte-Menü > Ressourcen > Ressource
-   hinzufügen. URL: `/local/einspeisung-card.js?v=2.5.0`, Typ: JavaScript-Modul.
+   hinzufügen. URL: `/local/einspeisung-card.js?v=2.6.0`, Typ: JavaScript-Modul.
 3. Browser oder App neu laden.
 4. Dashboard > Bearbeiten > Karte hinzufügen > „Einspeisung Anker E1600“.
    Dieselben ersten fünf Entitäten wie in Schritt 6 auswählen und speichern.
@@ -144,6 +148,8 @@ Ansicht: Dashboard > Bearbeiten > „+“ neben den Ansichten > Ansichtstyp „P
 
 ## Die Dashboard-Karte
 
+- **Sprache:** wie in Home Assistant eingestellt. Im Karteneditor lässt sie sich unter
+  „Sprache“ fest wählen.
 - **Bild wählen:** im Karteneditor unter „Bild“. Zur Wahl stehen Einfamilienhaus,
   Stadtwohnung, Bungalow (jeweils für Tag, Abend und Nacht), die gezeichnete Szene
   und ein eigenes Foto. Fehlen die Bilddateien, erscheint die gezeichnete Szene.
@@ -293,12 +299,15 @@ und ihre drei Blueprints. Sie liegt zum Nachschlagen im Ordner [`v1`](v1).
 ## Prüfung
 
 GitHub Actions lädt bei jedem Push alles in Home Assistant und prüft die
-Regelfälle mit simulierten Geräten. Lokal (Python 3.13):
+Regelfälle mit simulierten Geräten, in beiden Sprachen. Lokal (Python 3.13):
 
 ```bash
 pip install -r tests/requirements.txt
 python tests/validate.py
+python tests/validate.py en
 ```
+
+Die Dateien in `en` entstehen aus den deutschen mit `python tools/englisch.py`.
 
 ## Hinweis
 

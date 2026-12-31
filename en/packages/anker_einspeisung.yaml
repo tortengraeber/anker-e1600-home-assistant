@@ -1,0 +1,618 @@
+# ======================================================================
+# Feed-in Anker E1600 + MI80 + Shelly Pro 3EM - helpers
+# Version 2.6.0
+# https://github.com/tortengraeber/anker-e1600-home-assistant
+#
+# Location: /config/packages/anker_einspeisung.yaml
+# NOTHING needs to be changed here. You set all values in the
+# user interface and select the devices in the blueprint.
+# ======================================================================
+
+input_select:
+
+  einspeisung_modus:
+    name: "Mode"
+    icon: mdi:solar-power-variant
+    options:
+      - "Pause"         # automation does not interfere
+      - "Off"           # power export is switched off
+      - "Fixed value"   # always the fixed value
+      - "Schedule"      # four sections, see below
+      - "Automatic"     # regulation based on the Shelly
+
+  einspeisung_art_1:
+    name: "Section 1: type"
+    icon: mdi:format-list-bulleted
+    options:
+      - "Fixed value"
+      - "Automatic"
+      - "Off"
+
+  einspeisung_art_2:
+    name: "Section 2: type"
+    icon: mdi:format-list-bulleted
+    options:
+      - "Fixed value"
+      - "Automatic"
+      - "Off"
+
+  einspeisung_art_3:
+    name: "Section 3: type"
+    icon: mdi:format-list-bulleted
+    options:
+      - "Fixed value"
+      - "Automatic"
+      - "Off"
+
+  einspeisung_art_4:
+    name: "Section 4: type"
+    icon: mdi:format-list-bulleted
+    options:
+      - "Fixed value"
+      - "Automatic"
+      - "Off"
+
+
+input_datetime:
+
+  # A section applies until the next one starts (also past midnight)
+
+  einspeisung_start_1:
+    name: "Section 1: start"
+    has_date: false
+    has_time: true
+    icon: mdi:clock-start
+
+  einspeisung_start_2:
+    name: "Section 2: start"
+    has_date: false
+    has_time: true
+    icon: mdi:clock-start
+
+  einspeisung_start_3:
+    name: "Section 3: start"
+    has_date: false
+    has_time: true
+    icon: mdi:clock-start
+
+  einspeisung_start_4:
+    name: "Section 4: start"
+    has_date: false
+    has_time: true
+    icon: mdi:clock-start
+
+  # The solar minimum applies in this period. Start = end: all day.
+  einspeisung_pv_von:
+    name: "Solar minimum active from"
+    has_date: false
+    has_time: true
+    icon: mdi:weather-sunset-up
+
+  einspeisung_pv_bis:
+    name: "Solar minimum active until"
+    has_date: false
+    has_time: true
+    icon: mdi:weather-sunset-down
+
+  # Internal, do not change
+  einspeisung_ladeprio_befehl:
+    name: "Last command charge priority limit"
+    has_date: true
+    has_time: true
+    icon: mdi:clock-check-outline
+
+  # Internal, do not change
+  einspeisung_letzter_befehl:
+    name: "Last command to Anker"
+    has_date: true
+    has_time: true
+    icon: mdi:clock-check-outline
+
+
+input_number:
+
+  einspeisung_fest:
+    name: "Fixed value"
+    min: 0
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:flash
+
+  einspeisung_watt_1:
+    name: "Section 1: power"
+    min: 0
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:flash
+
+  einspeisung_watt_2:
+    name: "Section 2: power"
+    min: 0
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:flash
+
+  einspeisung_watt_3:
+    name: "Section 3: power"
+    min: 0
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:flash
+
+  einspeisung_watt_4:
+    name: "Section 4: power"
+    min: 0
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:flash
+
+  # Automatic mode
+
+  einspeisung_ziel:
+    name: "Target grid import"
+    min: 0
+    max: 500
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:target
+
+  einspeisung_min:
+    name: "Minimum"
+    min: 100
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-down
+
+  einspeisung_max:
+    name: "Maximum"
+    min: 100
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-up
+
+  einspeisung_toleranz:
+    name: "Tolerance"
+    min: 10
+    max: 200
+    step: 5
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:plus-minus
+
+  einspeisung_schritt:
+    name: "Largest increase per step"
+    min: 10
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:stairs-up
+
+  einspeisung_abstand:
+    name: "Time between changes"
+    min: 1
+    max: 30
+    step: 1
+    unit_of_measurement: "min"
+    mode: box
+    icon: mdi:timer-outline
+
+  # Automatic mode in the schedule: separate values per section
+
+  einspeisung_ziel_1:
+    name: "Section 1: target grid import"
+    min: 0
+    max: 500
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:target
+
+  einspeisung_min_1:
+    name: "Section 1: minimum"
+    min: 100
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-down
+
+  einspeisung_max_1:
+    name: "Section 1: maximum"
+    min: 100
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-up
+
+  einspeisung_ziel_2:
+    name: "Section 2: target grid import"
+    min: 0
+    max: 500
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:target
+
+  einspeisung_min_2:
+    name: "Section 2: minimum"
+    min: 100
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-down
+
+  einspeisung_max_2:
+    name: "Section 2: maximum"
+    min: 100
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-up
+
+  einspeisung_ziel_3:
+    name: "Section 3: target grid import"
+    min: 0
+    max: 500
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:target
+
+  einspeisung_min_3:
+    name: "Section 3: minimum"
+    min: 100
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-down
+
+  einspeisung_max_3:
+    name: "Section 3: maximum"
+    min: 100
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-up
+
+  einspeisung_ziel_4:
+    name: "Section 4: target grid import"
+    min: 0
+    max: 500
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:target
+
+  einspeisung_min_4:
+    name: "Section 4: minimum"
+    min: 100
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-down
+
+  einspeisung_max_4:
+    name: "Section 4: maximum"
+    min: 100
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-up
+
+  # Battery
+
+  einspeisung_akku_min:
+    name: "Battery lower limit"
+    min: 0
+    max: 95
+    step: 1
+    unit_of_measurement: "%"
+    mode: box
+    icon: mdi:battery-low
+
+  einspeisung_akku_hysterese:
+    name: "Release after + percent"
+    min: 1
+    max: 50
+    step: 1
+    unit_of_measurement: "%"
+    mode: box
+    icon: mdi:battery-arrow-up
+
+  einspeisung_ladeprio:
+    name: "Charge priority limit"
+    min: 0
+    max: 100
+    step: 5
+    unit_of_measurement: "%"
+    mode: box
+    icon: mdi:battery-charging-high
+
+  einspeisung_pv_schwelle:
+    name: "Pass solar power through from"
+    min: 100
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:weather-sunny
+
+  # Solar minimum: feed in only from this solar power (0 = no check)
+
+  einspeisung_pv_min:
+    name: "Start feed-in at solar power"
+    min: 0
+    max: 1000
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:solar-power
+
+  einspeisung_pv_aus:
+    name: "Stop below solar power"
+    min: 0
+    max: 1000
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:solar-power-variant-outline
+
+  einspeisung_pv_dauer:
+    name: "Delay before switching"
+    min: 0
+    max: 30
+    step: 1
+    unit_of_measurement: "min"
+    mode: box
+    icon: mdi:timer-sand
+
+  # Internal, do not change
+  einspeisung_pv_zaehler:
+    name: "Solar switching counter"
+    min: 0
+    max: 60
+    step: 1
+    unit_of_measurement: "min"
+    mode: box
+    icon: mdi:counter
+
+  # Internal, do not change
+  einspeisung_letzter_sollwert:
+    name: "Last setpoint"
+    min: 0
+    max: 800
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:history
+
+
+input_boolean:
+
+  einspeisung_durchleiten:
+    name: "Pass solar power through while battery is locked"
+    icon: mdi:solar-power
+
+  # Internal, do not change
+  einspeisung_akkusperre:
+    name: "Battery lock active"
+    icon: mdi:battery-lock
+
+  # Internal, do not change
+  einspeisung_pv_freigabe:
+    name: "Solar power sufficient"
+    icon: mdi:white-balance-sunny
+
+  # Internal: charge priority limit was adopted from Anker once
+  einspeisung_ladeprio_bereit:
+    name: "Charge priority limit adopted"
+    icon: mdi:check
+
+  # Internal: default values for the solar minimum already set
+  einspeisung_pv_eingerichtet:
+    name: "Solar minimum set up"
+    icon: mdi:check
+
+  # Internal: automatic values per section already set
+  einspeisung_abschnitte_eingerichtet:
+    name: "Automatic values per section set up"
+    icon: mdi:check
+
+  # Internal: remembers that the default values were already set
+  einspeisung_eingerichtet:
+    name: "Feed-in set up"
+    icon: mdi:check
+
+
+input_text:
+
+  einspeisung_status:
+    name: "Status"
+    max: 255
+    icon: mdi:information-outline
+
+
+# Default values: set automatically once on the first start.
+# Run manually, the script resets everything to them.
+script:
+
+  einspeisung_startwerte:
+    alias: "Feed-in: set default values"
+    icon: mdi:restore
+    sequence:
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.einspeisung_modus
+        data:
+          option: "Pause"
+
+      - repeat:
+          for_each:
+            - { name: fest, wert: 200 }
+            - { name: watt_1, wert: 200 }
+            - { name: watt_2, wert: 150 }
+            - { name: watt_3, wert: 250 }
+            - { name: watt_4, wert: 100 }
+            - { name: ziel, wert: 30 }
+            - { name: min, wert: 100 }
+            - { name: max, wert: 800 }
+            - { name: toleranz, wert: 20 }
+            - { name: schritt, wert: 100 }
+            - { name: abstand, wert: 2 }
+            - { name: akku_min, wert: 15 }
+            - { name: akku_hysterese, wert: 5 }
+            - { name: pv_schwelle, wert: 150 }
+          sequence:
+            - action: input_number.set_value
+              target:
+                entity_id: "input_number.einspeisung_{{ repeat.item.name }}"
+              data:
+                value: "{{ repeat.item.wert }}"
+
+      - repeat:
+          for_each:
+            - { nr: 1, beginn: "06:00:00", art: "Fixed value" }
+            - { nr: 2, beginn: "09:00:00", art: "Automatic" }
+            - { nr: 3, beginn: "17:00:00", art: "Fixed value" }
+            - { nr: 4, beginn: "22:00:00", art: "Fixed value" }
+          sequence:
+            - action: input_datetime.set_datetime
+              target:
+                entity_id: "input_datetime.einspeisung_start_{{ repeat.item.nr }}"
+              data:
+                time: "{{ repeat.item.beginn }}"
+            - action: input_select.select_option
+              target:
+                entity_id: "input_select.einspeisung_art_{{ repeat.item.nr }}"
+              data:
+                option: "{{ repeat.item.art }}"
+
+      - action: input_boolean.turn_on
+        target:
+          entity_id:
+            - input_boolean.einspeisung_durchleiten
+            - input_boolean.einspeisung_eingerichtet
+
+      - action: script.einspeisung_pv_startwerte
+      - action: script.einspeisung_abschnitt_startwerte
+
+  # Copies the values of the automatic mode to all four sections
+  einspeisung_abschnitt_startwerte:
+    alias: "Feed-in: copy automatic values to all sections"
+    icon: mdi:content-copy
+    sequence:
+      - repeat:
+          for_each: [1, 2, 3, 4]
+          sequence:
+            - variables:
+                nr: "{{ repeat.item }}"
+            - repeat:
+                for_each: ["ziel", "min", "max"]
+                sequence:
+                  - action: input_number.set_value
+                    target:
+                      entity_id: "input_number.einspeisung_{{ repeat.item }}_{{ nr }}"
+                    data:
+                      value: "{{ states('input_number.einspeisung_' ~ repeat.item) | float }}"
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.einspeisung_abschnitte_eingerichtet
+
+  einspeisung_pv_startwerte:
+    alias: "Feed-in: set default values for solar minimum"
+    icon: mdi:restore
+    sequence:
+      - repeat:
+          for_each:
+            - { name: pv_min, wert: 150 }
+            - { name: pv_aus, wert: 50 }
+            - { name: pv_dauer, wert: 1 }
+          sequence:
+            - action: input_number.set_value
+              target:
+                entity_id: "input_number.einspeisung_{{ repeat.item.name }}"
+              data:
+                value: "{{ repeat.item.wert }}"
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.einspeisung_pv_von
+        data:
+          time: "08:00:00"
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.einspeisung_pv_bis
+        data:
+          time: "19:00:00"
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.einspeisung_pv_eingerichtet
+
+
+automation:
+
+  # For everyone who had set up a version without solar minimum
+  - id: einspeisung_pv_erststart
+    alias: "Feed-in: default values for solar minimum on first start"
+    triggers:
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - condition: state
+        entity_id: input_boolean.einspeisung_eingerichtet
+        state: "on"
+      - condition: state
+        entity_id: input_boolean.einspeisung_pv_eingerichtet
+        state: "off"
+    actions:
+      - action: script.einspeisung_pv_startwerte
+
+  # For everyone who had set up a version before 2.1.0
+  - id: einspeisung_abschnitt_erststart
+    alias: "Feed-in: automatic values per section on first start"
+    triggers:
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - condition: state
+        entity_id: input_boolean.einspeisung_eingerichtet
+        state: "on"
+      - condition: state
+        entity_id: input_boolean.einspeisung_abschnitte_eingerichtet
+        state: "off"
+    actions:
+      - action: script.einspeisung_abschnitt_startwerte
+
+  - id: einspeisung_erststart
+    alias: "Feed-in: default values on first start"
+    triggers:
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - condition: state
+        entity_id: input_boolean.einspeisung_eingerichtet
+        state: "off"
+    actions:
+      - action: script.einspeisung_startwerte
