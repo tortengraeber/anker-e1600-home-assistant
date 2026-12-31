@@ -3,10 +3,10 @@
  * Gehört zum Paket "anker_einspeisung.yaml" (Anker E1600 + MI80 + Shelly Pro 3EM)
  * Ablage: /config/www/einspeisung-card.js
  * Bilder: /config/www/einspeisung/*.webp
- * Ressource: /local/einspeisung-card.js?v=2.4.0 (JavaScript-Modul)
+ * Ressource: /local/einspeisung-card.js?v=2.5.0 (JavaScript-Modul)
  * https://github.com/tortengraeber/anker-e1600-home-assistant (MIT)
  */
-const VERSION = "2.4.0";
+const VERSION = "2.5.0";
 const P = "einspeisung_";
 const NUM = (k) => `input_number.${P}${k}`;
 const TIME = (k) => `input_datetime.${P}${k}`;
@@ -84,11 +84,7 @@ const himmel = (el) => {
 const step = (entity, label, unit) => `
   <div class="row">
     <span class="lbl">${label}</span>
-    <div class="step" data-num="${entity}">
-      <button type="button" data-d="-1" aria-label="${label} verringern"><ha-icon icon="mdi:minus"></ha-icon></button>
-      <label><input type="text" inputmode="numeric" aria-label="${label} in ${unit}"><i>${unit}</i></label>
-      <button type="button" data-d="1" aria-label="${label} erhöhen"><ha-icon icon="mdi:plus"></ha-icon></button>
-    </div>
+    <button type="button" class="zahl" data-num="${entity}" data-lbl="${label}" data-unit="${unit}" aria-haspopup="dialog"></button>
   </div>`;
 const zeit = (entity, label) => `
   <div class="row"><span class="lbl">${label}</span>
@@ -109,7 +105,7 @@ const CSS = `
   --flaeche:color-mix(in srgb,var(--txt) 6%,transparent)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-ha-card{display:block;overflow:hidden;container-type:inline-size;color:var(--txt)}
+ha-card{display:block;overflow:hidden;overflow:clip;container-type:inline-size;color:var(--txt)}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:2px solid var(--akz);outline-offset:2px}
@@ -148,17 +144,28 @@ button{cursor:pointer;background:none;border:0;padding:0;touch-action:manipulati
 .hinweis{margin:0;font-size:14px;line-height:1.45;color:var(--leise)}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px}
 .lbl{font-size:15px;line-height:1.3;min-width:0}
-.step{display:flex;align-items:center;flex:none;border-radius:12px;background:var(--flaeche)}
-.step button{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;color:var(--akz);user-select:none;-webkit-user-select:none}
-.step button:active{background:var(--flaeche)}
-.step ha-icon{--mdc-icon-size:20px;pointer-events:none}
-.step label{display:flex;align-items:baseline;justify-content:center;width:74px;cursor:text}
-.step input{width:40px;border:0;background:none;text-align:right;font-size:16px;font-weight:500;padding:8px 0;outline:0;font-variant-numeric:tabular-nums}
-.step label:focus-within{box-shadow:inset 0 -2px var(--akz)}
-.step i{font-style:normal;font-size:13px;color:var(--leise);width:26px;padding-left:4px}
+.zahl{flex:none;height:42px;min-width:92px;padding:0 14px;border-radius:12px;background:var(--flaeche);font-size:16px;font-weight:500;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.zahl:active,.zahl.offen{color:var(--akz)}
+.rad{position:fixed;margin:0;width:236px;padding:0;border:0;border-radius:18px;overflow:hidden;color:var(--txt);background:var(--ha-card-background,var(--card-background-color,#fff));box-shadow:0 10px 40px rgba(0,0,0,.35),0 0 0 1px var(--linie);user-select:none;-webkit-user-select:none}
+.rad::backdrop{background:rgba(0,0,0,.18)}
+.rad h3{margin:0;padding:14px 14px 4px;font-size:14px;line-height:1.3;font-weight:400;color:var(--leise);text-align:center}
+.radw{position:relative;height:200px}
+.radw::before{content:"";position:absolute;left:12px;right:12px;top:80px;height:40px;border-radius:10px;background:var(--flaeche)}
+.radw>i{position:absolute;left:calc(50% + 34px);top:80px;line-height:40px;font-style:normal;font-size:16px;color:var(--leise);pointer-events:none}
+.rolle{position:absolute;inset:0;overflow-y:scroll;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none;outline:0;cursor:grab;-webkit-mask-image:linear-gradient(transparent,#000 38%,#000 62%,transparent);mask-image:linear-gradient(transparent,#000 38%,#000 62%,transparent)}
+.rolle::-webkit-scrollbar{display:none}
+.rolle.zieht{scroll-snap-type:none;cursor:grabbing}
+.rolle::before,.rolle::after{content:"";display:block;height:80px}
+.rolle div{height:40px;scroll-snap-align:center;perspective:300px;perspective-origin:calc(50% + 14px) 50%;padding-right:calc(50% - 26px);text-align:right}
+.rolle span{display:block;transform-origin:100% 50%;line-height:40px;font-size:21px;font-variant-numeric:tabular-nums}
+.frage{inset:0;margin:auto;width:min(300px,calc(100vw - 32px));height:fit-content;text-align:center}
+.frage>b{display:block;padding:20px 18px 0;font-size:17px;font-weight:500}
+.frage p{margin:6px 0 0;padding:0 18px 20px;font-size:15px;line-height:1.4;color:var(--leise)}
+.radf{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--linie)}
+.radf button{height:46px;font-size:15px;color:var(--akz)}
+.radf button+button{border-left:1px solid var(--linie);font-weight:500}
 .time{height:42px;border:0;border-radius:12px;background:var(--flaeche);padding:0 12px;font-size:16px;font-weight:500;color-scheme:light dark}
 .regler{display:flex;align-items:center;gap:14px}
-.regler output{font-size:24px;font-weight:500;min-width:84px;text-align:right;font-variant-numeric:tabular-nums}
 input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:44px;margin:0;background:none;cursor:pointer}
 input[type=range]::-webkit-slider-runnable-track{height:14px;border-radius:7px;background:linear-gradient(to right,var(--akz) var(--v,0%),var(--flaeche) var(--v,0%))}
 input[type=range]::-moz-range-track{height:14px;border-radius:7px;background:linear-gradient(to right,var(--akz) var(--v,0%),var(--flaeche) var(--v,0%))}
@@ -193,7 +200,13 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .rkopf span{margin-left:auto;font-size:14px;color:var(--leise);text-align:right}
 .balken{position:relative;height:14px;border-radius:7px;background:var(--flaeche);margin:12px 0 0}
 .balken .voll{position:absolute;inset:0 auto 0 0;border-radius:7px;background:var(--c);transition:width .5s}
-.balken .marke{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--txt)}
+.griff{position:absolute;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;cursor:ew-resize;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;outline:0}
+.griff::before{content:"";position:absolute;left:21px;top:11px;width:2px;height:22px;border-radius:2px;background:var(--txt);transition:transform .15s}
+.griff.zieht{z-index:1}
+.griff.zieht::before{transform:scale(2,1.25)}
+.griff:focus-visible::before{outline:2px solid var(--akz);outline-offset:3px}
+.enden{display:flex;justify-content:space-between;gap:12px;min-height:20px;margin-top:5px;font-size:12px;color:var(--leise);font-variant-numeric:tabular-nums}
+.enden .zieht,.marken .zieht{color:var(--txt);font-weight:500}
 .marken{position:relative;height:20px;font-size:12px;color:var(--leise);margin-top:5px}
 .marken span{position:absolute;white-space:nowrap}
 .marken .li{transform:translateX(-100%);padding-right:0}
@@ -328,7 +341,8 @@ class EinspeisungCard extends HTMLElement {
 
   disconnectedCallback() {
     clearInterval(this._uhr);
-    this._loslassen();
+    if (this._rad) this._radEnde(false);
+    if (this._neu) this._antwort(false);
   }
 
   // ---------- Zustände ----------
@@ -355,6 +369,13 @@ class EinspeisungCard extends HTMLElement {
     if (!s) return null;
     if (id.startsWith("input_number.")) return parseFloat(s.state) || 0;
     return s.state;
+  }
+
+  // „Wieder aus unter“ wirkt höchstens bis „Einspeisen erst ab“, der gespeicherte Wert bleibt
+  _wirksam(id) {
+    const v = this._val(id) || 0;
+    const ein = this._val(NUM("pv_min"));
+    return id === NUM("pv_aus") && ein > 0 ? Math.min(v, ein) : v;
   }
 
   _setze(id, v, warte = 0) {
@@ -386,16 +407,255 @@ class EinspeisungCard extends HTMLElement {
     return { min: a.min ?? 0, max: a.max ?? 800, step: a.step ?? 1 };
   }
 
-  _schritt(id, d) {
-    const g = this._grenzen(id);
-    let v = clamp(g.min, g.max, (this._val(id) || 0) + d * g.step);
-    if (istWatt(id) && v > 0 && v < 100) v = d > 0 ? 100 : 0;
-    this._setze(id, v, 600);
+  // ---------- Rückfrage gegen versehentliches Umschalten ----------
+
+  _frage(id, neu, titel, text) {
+    const alt = this._val(id);
+    if (neu === alt) return;
+    this._frageAuf({ id, v: neu }, titel, text || `Von „${alt}“ zu „${neu}“ wechseln.`);
   }
 
-  _loslassen() {
-    clearTimeout(this._halt);
-    clearInterval(this._halt2);
+  _frageAuf(neu, titel, text) {
+    this._neu = neu;
+    this._seit = Date.now();
+    this.$("frage_t").textContent = titel;
+    this.$("frage_x").textContent = text;
+    this.$("frage").showModal();
+  }
+
+  _antwort(ja) {
+    const n = this._neu;
+    this._neu = null;
+    this.$("frage").close();
+    if (!n) return;
+    if (n.vorschau) delete this._offen[n.id];
+    if (ja) this._setze(n.id, n.v);
+    else this._sync();
+  }
+
+  // ---------- Verschiebbare Striche auf den Balken ----------
+
+  // Feste Skala bis 800 W, damit sich die Striche nicht mit der Sonne verschieben
+  _skala() {
+    const max = this._grenzen(NUM("pv_min")).max;
+    return this._val(NUM("pv_min")) > 800 ? max : Math.min(800, max);
+  }
+
+  _griffBau() {
+    this._griffe(this.$("pvbalken"), { m_ein: NUM("pv_min"), m_aus: NUM("pv_aus") }, { m_ein: "t_ein", m_aus: "t_aus" }, () => this._skala());
+    this._griffe(this.$("akkubalken"), { m_min: NUM("akku_min") }, { m_min: "t_min" }, () => 100);
+  }
+
+  _griffe(balken, E, T, skala) {
+    let z = null;
+    const mark = (k, an) => [k, T[k]].forEach((e) => this.$(e).classList.toggle("zieht", an));
+    const rund = (k, v) => {
+      const g = this._grenzen(E[k]);
+      const oben = k === "m_aus" ? this._val(E.m_ein) : z ? z.max : g.max;
+      return clamp(g.min, Math.min(g.max, oben), Math.round(v / g.step) * g.step);
+    };
+    const ende = (nehmen) => {
+      if (!z) return;
+      const { k, v, alt } = z;
+      z = null;
+      if (!k || !this._offen) return;
+      mark(k, false);
+      if (nehmen && v !== alt) {
+        // Der Strich bleibt bis zur Antwort an der neuen Stelle
+        const e = k === "m_min" ? "%" : "W";
+        this._frageAuf({ id: E[k], v, vorschau: true }, `„${this.$(k).getAttribute("aria-label")}“ ändern?`,
+          `Von ${alt} ${e} auf ${v} ${e}.` + (k === "m_ein" && !v ? " Damit ist die Prüfung aus." : ""));
+        return;
+      }
+      delete this._offen[E[k]];
+      this._sync();
+    };
+    balken.addEventListener("pointerdown", (ev) => {
+      if (z || ev.button || !ev.target.closest(".griff")) return;
+      const r = balken.getBoundingClientRect();
+      const max = skala();
+      let wahl = "m_min";
+      if (E.m_ein) {
+        const ein = this._wirksam(E.m_ein);
+        const aus = this._wirksam(E.m_aus);
+        const wo = (v) => r.left + (v / max) * r.width;
+        // Liegen beide Striche übereinander, entscheidet die Zugrichtung
+        if (ein > 0 && wo(ein) - wo(aus) < 10) wahl = null;
+        else wahl = ein <= 0 || Math.abs(ev.clientX - wo(ein)) <= Math.abs(ev.clientX - wo(aus)) ? "m_ein" : "m_aus";
+      }
+      z = { x: ev.clientX, id: ev.pointerId, breite: r.width, max, wahl };
+      balken.setPointerCapture(ev.pointerId);
+    });
+    balken.addEventListener("pointermove", (ev) => {
+      if (!z || ev.pointerId !== z.id) return;
+      const dx = ev.clientX - z.x;
+      if (!z.k) {
+        // Bloßes Antippen ändert nichts
+        if (Math.abs(dx) < 5) return;
+        z.k = z.wahl || (dx < 0 && this._wirksam(E.m_aus) > 0 ? "m_aus" : "m_ein");
+        z.alt = z.v = this._wirksam(E[z.k]);
+        z.x = ev.clientX;
+        mark(z.k, true);
+        return;
+      }
+      z.v = rund(z.k, z.alt + (dx / z.breite) * z.max);
+      this._offen = this._offen || {};
+      const o = this._offen[E[z.k]];
+      if (o) clearTimeout(o.timer);
+      this._offen[E[z.k]] = { v: z.v, gesendet: 0 };
+      this._sync();
+    });
+    balken.addEventListener("pointerup", () => ende(true));
+    balken.addEventListener("pointercancel", () => ende(false));
+    balken.addEventListener("keydown", (ev) => {
+      const k = ev.target.id;
+      const n = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[ev.key];
+      if (!E[k] || !n) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      this._setze(E[k], rund(k, this._wirksam(E[k]) + n * this._grenzen(E[k]).step), 600);
+    });
+  }
+
+  // ---------- Auswahlrad ----------
+
+  _radAuf(b) {
+    const id = b.dataset.num;
+    const g = this._grenzen(id);
+    const werte = [];
+    for (let i = 0, n = Math.round((g.max - g.min) / g.step); i <= n; i++) {
+      const v = g.min + i * g.step;
+      if (!(istWatt(id) && v > 0 && v < 100)) werte.push(v);
+    }
+    const ein = this._val(NUM("pv_min"));
+    if (id === NUM("pv_aus") && ein > 0) while (werte.length > 1 && werte[werte.length - 1] > ein) werte.pop();
+    const ist = this._wirksam(id);
+    const start = werte.reduce((k, v, i) => (Math.abs(v - ist) < Math.abs(werte[k] - ist) ? i : k), 0);
+    const w = this.$("rolle");
+    const d = this.$("rad");
+    this._rad = { id, b, werte, start, i: -1 };
+    this.$("rad_t").textContent = b.dataset.lbl;
+    this.$("rad_u").textContent = b.dataset.unit;
+    w.innerHTML = werte.map((v) => `<div><span>${v}</span></div>`).join("");
+    w.setAttribute("aria-valuemin", werte[0]);
+    w.setAttribute("aria-valuemax", werte[werte.length - 1]);
+    b.classList.add("offen");
+    d.showModal();
+    // Beim Feld öffnen, aber immer ganz im Bild
+    const r = b.getBoundingClientRect();
+    const h = d.offsetHeight;
+    const oben = r.bottom + 6 + h <= innerHeight - 8 ? r.bottom + 6 : r.top - 6 - h;
+    d.style.top = `${clamp(8, Math.max(8, innerHeight - h - 8), oben)}px`;
+    d.style.left = `${clamp(8, Math.max(8, innerWidth - d.offsetWidth - 8), r.right - d.offsetWidth)}px`;
+    w.scrollTop = start * 40;
+    this._radDreh();
+    w.focus({ preventScroll: true });
+  }
+
+  // Zeilen wie auf einer Walze neigen und die mittlere merken
+  _radDreh() {
+    const o = this._rad;
+    if (!o) return;
+    const w = this.$("rolle");
+    const pos = w.scrollTop / 40;
+    const i = clamp(0, o.werte.length - 1, Math.round(pos));
+    for (let k = Math.max(0, i - 4); k <= Math.min(o.werte.length - 1, i + 4); k++) {
+      const x = clamp(-3, 3, k - pos);
+      const e = w.children[k].firstChild;
+      e.style.transform = `rotateX(${-x * 24}deg) scale(${1 - Math.abs(x) * 0.06})`;
+      e.style.fontWeight = k === i ? 500 : 400;
+    }
+    if (i === o.i) return;
+    o.i = i;
+    w.setAttribute("aria-valuenow", o.werte[i]);
+    w.setAttribute("aria-valuetext", `${o.werte[i]} ${o.b.dataset.unit}`);
+  }
+
+  _radZu(i) {
+    const o = this._rad;
+    o.ziel = clamp(0, o.werte.length - 1, i);
+    clearTimeout(o.t);
+    o.t = setTimeout(() => (o.ziel = null), 400);
+    this.$("rolle").scrollTo({ top: o.ziel * 40, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
+  }
+
+  _radSchritt(n) {
+    const o = this._rad;
+    this._radZu((o.ziel ?? o.i) + n);
+  }
+
+  _radEnde(nehmen) {
+    const o = this._rad;
+    if (!o) return;
+    this._rad = null;
+    clearTimeout(o.t);
+    o.b.classList.remove("offen");
+    const i = o.ziel ?? o.i;
+    this.$("rad").close();
+    if (nehmen && i !== o.start) this._setze(o.id, o.werte[i]);
+  }
+
+  _radBau() {
+    const d = this.$("rad");
+    const w = this.$("rolle");
+    let zug = null;
+    let rest = 0;
+    let gezogen = false;
+    w.addEventListener("scroll", () => this._radDreh(), { passive: true });
+    // Mausrad: eine Raste ist ein Schritt
+    w.addEventListener("wheel", (ev) => {
+      ev.preventDefault();
+      if (!this._rad) return;
+      const y = ev.deltaY;
+      rest += ev.deltaMode || Math.abs(y) >= 50 ? Math.sign(y) * 40 : y;
+      const n = Math.trunc(rest / 40);
+      rest -= n * 40;
+      if (n) this._radSchritt(n);
+    }, { passive: false });
+    // Mit der Maus ziehen, Finger scrollen von selbst
+    w.addEventListener("pointerdown", (ev) => {
+      gezogen = false;
+      if (this._rad) this._rad.ziel = null;
+      if (ev.pointerType === "mouse" && ev.button === 0) zug = { y: ev.clientY, top: w.scrollTop };
+    });
+    w.addEventListener("pointermove", (ev) => {
+      if (!zug) return;
+      const y = zug.y - ev.clientY;
+      if (!gezogen && Math.abs(y) < 4) return;
+      if (!gezogen) {
+        gezogen = true;
+        w.classList.add("zieht");
+        w.setPointerCapture(ev.pointerId);
+      }
+      w.scrollTop = zug.top + y;
+    });
+    ["pointerup", "pointercancel"].forEach((t) => w.addEventListener(t, () => {
+      if (zug && gezogen) {
+        w.classList.remove("zieht");
+        if (this._rad) this._radZu(Math.round(w.scrollTop / 40));
+      }
+      zug = null;
+    }));
+    w.addEventListener("click", (ev) => {
+      const e = ev.target.closest(".rolle > div");
+      if (e && !gezogen && this._rad) this._radZu([...w.children].indexOf(e));
+    });
+    d.addEventListener("keydown", (ev) => {
+      ev.stopPropagation();
+      if (!this._rad || ev.target !== w) return;
+      const n = { ArrowUp: -1, ArrowDown: 1, PageUp: -5, PageDown: 5, Home: -1e4, End: 1e4 }[ev.key];
+      if (n) this._radSchritt(n);
+      else if (ev.key === "Enter") this._radEnde(true);
+      else return;
+      ev.preventDefault();
+    });
+    // Daneben tippen übernimmt wie beim Uhrzeit-Rad, Escape verwirft
+    d.addEventListener("click", (ev) => {
+      if (ev.target !== d) return;
+      const r = d.getBoundingClientRect();
+      if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) this._radEnde(true);
+    });
+    d.addEventListener("close", () => this._radEnde(false));
   }
 
   // ---------- Aufbau (einmalig) ----------
@@ -428,7 +688,7 @@ class EinspeisungCard extends HTMLElement {
           <div class="panel" data-panel="Aus"><p class="hinweis">Die Abgabe ist ausgeschaltet. Sonnenstrom lädt den Akku.</p></div>
 
           <div class="panel" data-panel="Fester Wert">
-            <div class="regler"><input type="range" id="fest" min="0" max="800" step="10" aria-label="Fester Wert in Watt"><output id="festo"></output></div>
+            <div class="regler"><input type="range" id="fest" min="0" max="800" step="10" aria-label="Fester Wert in Watt"><button type="button" class="zahl" data-num="${NUM("fest")}" data-lbl="Fester Wert" data-unit="W" aria-haspopup="dialog"></button></div>
           </div>
 
           <div class="panel" data-panel="Zeitplan">
@@ -463,13 +723,14 @@ class EinspeisungCard extends HTMLElement {
         <div class="regeln">
           <div class="regel" style="--c:var(--sonne)">
             <div class="rkopf"><ha-icon icon="mdi:weather-sunny"></ha-icon><b>PV-Mindestwert</b><span id="r_pv"></span></div>
-            <div class="balken"><div class="voll" id="b_pv"></div><div class="marke" id="m_aus"></div><div class="marke" id="m_ein"></div></div>
-            <div class="marken"><span class="li" id="t_aus"></span><span id="t_ein"></span></div>
+            <div class="balken" id="pvbalken"><div class="voll" id="b_pv"></div>
+              <div class="griff" id="m_aus" role="slider" tabindex="0" aria-label="Wieder aus unter"></div><div class="griff" id="m_ein" role="slider" tabindex="0" aria-label="Einspeisen erst ab"></div></div>
+            <div class="enden"><span id="t_aus"></span><span id="t_ein"></span></div>
             ${mehr("Anpassen", step(NUM("pv_min"), "Einspeisen erst ab", "W") + step(NUM("pv_aus"), "Wieder aus unter", "W") + step(NUM("pv_dauer"), "Wartezeit", "min") + zeit(TIME("pv_von"), "Gilt ab") + zeit(TIME("pv_bis"), "Gilt bis"))}
           </div>
           <div class="regel" style="--c:var(--akku)">
             <div class="rkopf"><ha-icon icon="mdi:battery-heart-variant"></ha-icon><b>Akkuschutz</b><span id="r_akku"></span></div>
-            <div class="balken"><div class="voll" id="b_akku"></div><div class="marke" id="m_min"></div></div>
+            <div class="balken" id="akkubalken"><div class="voll" id="b_akku"></div><div class="griff" id="m_min" role="slider" tabindex="0" aria-label="Akku-Untergrenze"></div></div>
             <div class="marken"><span id="t_min"></span></div>
             ${mehr("Anpassen", step(NUM("akku_min"), "Untergrenze", "%") + step(NUM("akku_hysterese"), "Wieder freigeben nach +", "%") +
               `<div id="lp">${step(NUM("ladeprio"), "Ladeprioritätslimit", "%")}</div><p class="hinweis" id="lp_h">Ladeprioritätslimit: Wähle die Entität in der Automation aus, dann ist es hier einstellbar.</p>` +
@@ -477,7 +738,12 @@ class EinspeisungCard extends HTMLElement {
               step(NUM("pv_schwelle"), "Durchleiten ab", "W"))}
           </div>
         </div>
-      </div><div class="ver">Version ${VERSION}</div></div></ha-card>`;
+      </div><div class="ver">Version ${VERSION}</div></div></ha-card>
+      <dialog class="rad" id="rad" aria-labelledby="rad_t"><h3 id="rad_t"></h3>
+        <div class="radw"><i id="rad_u"></i><div class="rolle" id="rolle" tabindex="0" role="spinbutton" aria-labelledby="rad_t"></div></div>
+        <div class="radf"><button type="button" data-rad="ab">Abbrechen</button><button type="button" data-rad="ok">Fertig</button></div></dialog>
+      <dialog class="rad frage" id="frage" role="alertdialog" aria-labelledby="frage_t" aria-describedby="frage_x"><b id="frage_t"></b><p id="frage_x"></p>
+        <div class="radf"><button type="button" data-frage="nein">Abbrechen</button><button type="button" data-frage="ja">Bestätigen</button></div></dialog>`;
 
     this.$ = (id) => r.getElementById(id);
     this.$$ = (q) => [...r.querySelectorAll(q)];
@@ -490,54 +756,56 @@ class EinspeisungCard extends HTMLElement {
       const b = ev.target.closest("button");
       if (!b) return;
       const d = b.dataset;
-      if (d.modus) this._setze(MODUS, d.modus);
+      if (d.modus) this._frage(MODUS, d.modus, "Betriebsart ändern?");
+      else if (d.frage) this._antwort(d.frage === "ja");
       else if (d.tab) { this._tab = +d.tab; this._sync(); }
-      else if (d.art) this._setze(SEL("art_" + d.art), d.v);
-      else if (b.id === "dl") this._setze(DURCH, this._val(DURCH) === "on" ? "off" : "on");
-      else if (d.d) {
-        if (this._gehalten) this._gehalten = false;
-        else this._schritt(b.parentNode.dataset.num, +d.d);
+      else if (d.art) {
+        const ab = String(this._val(TIME("start_" + d.art)) || "").slice(0, 5);
+        this._frage(SEL("art_" + d.art), d.v, `Abschnitt ab ${ab} Uhr ändern?`);
       }
+      else if (b.id === "dl") {
+        const an = this._val(DURCH) !== "on";
+        this._frage(DURCH, an ? "on" : "off", `Durchleiten ${an ? "einschalten" : "ausschalten"}?`, an
+          ? "Unter der Akku-Untergrenze geht Sonnenstrom weiter ins Haus."
+          : "Unter der Akku-Untergrenze lädt der Sonnenstrom nur den Akku.");
+      }
+      else if (d.num) this._radAuf(b);
+      else if (d.rad) this._radEnde(d.rad === "ok");
     });
-    // Gedrückt halten zählt weiter
-    r.addEventListener("pointerdown", (ev) => {
-      const b = ev.target.closest("button[data-d]");
-      this._gehalten = false;
-      this._loslassen();
-      if (!b) return;
-      this._halt = setTimeout(() => {
-        this._gehalten = true;
-        this._halt2 = setInterval(() => this._schritt(b.parentNode.dataset.num, +b.dataset.d), 80);
-      }, 450);
-    });
-    ["pointerup", "pointercancel", "pointerout"].forEach((t) => r.addEventListener(t, () => this._loslassen()));
-    r.addEventListener("contextmenu", (ev) => ev.target.closest("button[data-d]") && ev.preventDefault());
-
-    this.$$(".step input").forEach((i) => {
-      const id = i.closest(".step").dataset.num;
-      i.addEventListener("focus", () => i.select());
-      i.addEventListener("keydown", (ev) => ev.key === "Enter" && i.blur());
-      i.addEventListener("change", () => {
-        const g = this._grenzen(id);
-        let v = parseFloat(i.value.replace(",", "."));
-        if (Number.isFinite(v)) {
-          v = clamp(g.min, g.max, Math.round(v / g.step) * g.step);
-          if (istWatt(id) && v > 0 && v < 100) v = 100;
-          this._setze(id, v);
-        }
-        i.value = Math.round(this._val(id));
-      });
-      i.addEventListener("blur", () => this._sync());
+    this._radBau();
+    const q = this.$("frage");
+    q.addEventListener("keydown", (ev) => ev.stopPropagation());
+    q.addEventListener("close", () => this._neu && this._antwort(false));
+    q.addEventListener("click", (ev) => {
+      // Das Loslassen nach dem Ziehen darf die Rückfrage nicht gleich schließen
+      if (ev.target !== q || (this._neu && this._neu.vorschau && Date.now() - this._seit < 350)) return;
+      const k = q.getBoundingClientRect();
+      if (ev.clientX < k.left || ev.clientX > k.right || ev.clientY < k.top || ev.clientY > k.bottom) this._antwort(false);
     });
     this.$$("[data-time]").forEach((i) =>
       i.addEventListener("change", () => i.value && this._setze(i.dataset.time, i.value.slice(0, 5) + ":00", 400))
     );
+    this._griffBau();
     const f = this.$("fest");
     f.addEventListener("input", () => {
       let v = +f.value;
       if (v > 0 && v < 100) v = v < 50 ? 0 : 100;
       this._setze(NUM("fest"), v, 600);
     });
+  }
+
+  // Nur schreiben, wenn sich etwas ändert: unnötige DOM-Ersetzungen lassen die Seite auf dem iPhone/iPad springen
+  _txt(id, v) {
+    const e = this.$(id), t = String(v);
+    if (e.textContent !== t) e.textContent = t;
+  }
+
+  _html(id, h) {
+    this._alt = this._alt || {};
+    if (this._alt[id] !== h) {
+      this.$(id).innerHTML = h;
+      this._alt[id] = h;
+    }
   }
 
   // ---------- Anzeige aktualisieren ----------
@@ -583,7 +851,7 @@ class EinspeisungCard extends HTMLElement {
 
     // Kopf
     const w = (x) => (x === null ? "–" : `${Math.round(x)} W`);
-    this.$("watt").textContent = ab === null ? "–" : Math.round(ab);
+    this._txt("watt", ab === null ? "–" : Math.round(ab));
     const frei = Math.min(100, this._val(NUM("akku_min")) + this._val(NUM("akku_hysterese")));
     let g = ab > 0 ? "werden eingespeist" : "Keine Einspeisung";
     let x;
@@ -599,16 +867,17 @@ class EinspeisungCard extends HTMLElement {
     const sz = this.$("soll");
     sz.hidden = !this._config.messung;
     x = /danach (\d+) W/.exec(status);
-    sz.textContent = mess === null ? "Messung fehlt, gezeigt wird die Vorgabe"
+    const szText = mess === null ? "Messung fehlt, gezeigt wird die Vorgabe"
       : soll === null ? "" : (soll > 0 ? `Vorgabe ${Math.round(soll)} W` : "Vorgabe aus") + (x ? `, gleich ${x[1]} W` : "");
-    if (this.$("grund").textContent !== g) this.$("grund").textContent = g;
+    this._txt("soll", szText);
+    if (this.$("grund").textContent !== g) this._txt("grund", g);
 
-    this.$("w_pv").textContent = w(pv);
-    this.$("w_akku").textContent = akku === null ? "–" : `${Math.round(akku)} %`;
-    this.$("w_haus").textContent = netz === null || ab === null ? "–" : w(Math.max(0, netz + ab));
-    this.$("w_netz").textContent = netz === null ? "–" : w(Math.abs(netz));
+    this._txt("w_pv", w(pv));
+    this._txt("w_akku", akku === null ? "–" : `${Math.round(akku)} %`);
+    this._txt("w_haus", netz === null || ab === null ? "–" : w(Math.max(0, netz + ab)));
+    this._txt("w_netz", netz === null ? "–" : w(Math.abs(netz)));
     const rueck = netz !== null && netz < 0;
-    this.$("l_netz").textContent = rueck ? "Ins Netz" : "Netzbezug";
+    this._txt("l_netz", rueck ? "Ins Netz" : "Netzbezug");
     this.$("wk_netz").style.setProperty("--c", rueck ? "var(--rueck)" : "var(--netz)");
 
     this._szene(jetzt, pv, akku, netz, ab);
@@ -623,9 +892,11 @@ class EinspeisungCard extends HTMLElement {
     this.$("f_alle").hidden = modus !== "Zeitplan";
 
     // Felder
-    this.$$("[data-num]").forEach((s) => {
-      const i = s.querySelector("input");
-      if (i !== akt) i.value = Math.round(this._val(s.dataset.num));
+    this.$$("[data-num]").forEach((b) => {
+      const t = `${Math.round(this._wirksam(b.dataset.num))} ${b.dataset.unit}`;
+      if (b.textContent === t) return;
+      b.textContent = t;
+      b.setAttribute("aria-label", `${b.dataset.lbl}: ${t}, ändern`);
     });
     this.$$("[data-time]").forEach((i) => {
       if (i !== akt) i.value = String(this._val(i.dataset.time) || "").slice(0, 5);
@@ -634,7 +905,6 @@ class EinspeisungCard extends HTMLElement {
     const fest = this._val(NUM("fest"));
     this.$("fest").value = fest;
     this.$("fest").style.setProperty("--v", `${fest / 8}%`);
-    this.$("festo").textContent = fest ? `${fest} W` : "Aus";
 
     if (modus === "Zeitplan") this._plan(m);
     this._regeln(m, pv, akku);
@@ -666,7 +936,7 @@ class EinspeisungCard extends HTMLElement {
       teile.push([a.n, a.t, e]);
     });
     if (s[0].t > 0) teile.unshift([s[s.length - 1].n, 0, s[0].t]);
-    this.$("tag").innerHTML =
+    const tagHtml =
       teile.map(([n, a, e]) => {
         const art = this._val(SEL("art_" + n));
         const watt = this._val(NUM("watt_" + n));
@@ -676,18 +946,19 @@ class EinspeisungCard extends HTMLElement {
         const text = b < 9 ? "" : aus ? "Aus" : art === "Automatik" ? "Auto" : b < 13 ? watt : `${watt} W`;
         return `<button type="button" tabindex="-1" aria-hidden="true" data-tab="${n}" class="block${aus ? " off" : art === "Automatik" ? " auto" : ""}${n === tab ? " gew" : ""}" style="left:${(a / 1440) * 100}%;width:${b}%;height:${h}px">${text}</button>`;
       }).join("") + `<div class="jetzt" style="left:${(m / 1440) * 100}%"></div>`;
+    this._html("tag", tagHtml);
 
     const von = minuten(this._val(TIME("pv_von")));
     const bis = minuten(this._val(TIME("pv_bis")));
     const aktiv = this._val(NUM("pv_min")) > 0;
     const st = !aktiv ? [] : von === bis ? [[0, 1440]] : von < bis ? [[von, bis]] : [[0, bis], [von, 1440]];
-    this.$("pvzeit").innerHTML = st.map(([a, b]) => `<i style="left:${(a / 1440) * 100}%;width:${((b - a) / 1440) * 100}%"></i>`).join("");
+    this._html("pvzeit", st.map(([a, b]) => `<i style="left:${(a / 1440) * 100}%;width:${((b - a) / 1440) * 100}%"></i>`).join(""));
     this.$("leg").hidden = !aktiv;
 
     this.$$(".tabs button").forEach((b) => {
       const n = +b.dataset.tab;
       const t = String(this._val(TIME("start_" + n)) || "").slice(0, 5);
-      b.textContent = t;
+      if (b.textContent !== t) b.textContent = t;
       b.setAttribute("aria-label", `Abschnitt ${n} ab ${t}${n === lauf ? ", läuft gerade" : ""}`);
       b.setAttribute("aria-pressed", n === tab);
       b.classList.toggle("lauf", n === lauf);
@@ -705,32 +976,41 @@ class EinspeisungCard extends HTMLElement {
     const bis = minuten(this._val(TIME("pv_bis")));
     const gilt = von === bis || (von < bis ? m >= von && m < bis : m >= von || m < bis);
     const frei = (this._st(`input_boolean.${P}pv_freigabe`) || {}).state === "on";
-    const max = Math.max(400, ein * 2, (pv || 0) * 1.1);
+    const max = this._skala();
     const pz = (v) => `${clamp(0, 100, (v / max) * 100)}%`;
     this.$("b_pv").style.width = pz(pv || 0);
-    this.$("m_ein").style.left = this.$("t_ein").style.left = pz(ein);
-    this.$("m_aus").style.left = this.$("t_aus").style.left = pz(aus);
-    this.$("m_ein").hidden = this.$("t_ein").hidden = ein <= 0;
-    this.$("m_aus").hidden = ein <= 0 || aus <= 0;
-    this.$("t_aus").hidden = ein <= 0 || aus / max < 0.12;
-    this.$("t_ein").textContent = `ein ab ${ein} W`;
-    this.$("t_aus").textContent = `aus ${aus}`;
-    this.$("r_pv").textContent = ein <= 0 ? "Prüfung aus"
+    this.$("m_aus").hidden = this.$("t_aus").hidden = ein <= 0;
+    [["m_ein", ein], ["m_aus", aus]].forEach(([k, v]) => {
+      const e = this.$(k);
+      e.style.left = pz(v);
+      e.setAttribute("aria-valuemin", 0);
+      e.setAttribute("aria-valuemax", k === "m_aus" ? ein : max);
+      e.setAttribute("aria-valuenow", v);
+      e.setAttribute("aria-valuetext", `${v} W`);
+    });
+    this._txt("t_ein", ein > 0 ? `ein ab ${ein} W` : "ohne Mindestwert");
+    this._txt("t_aus", `aus unter ${aus} W`);
+    this._txt("r_pv", ein <= 0 ? "Prüfung aus"
       : !gilt ? `gilt erst ab ${pad(Math.floor(von / 60))}:${pad(von % 60)}`
-      : frei ? "genug Sonne" : "zu wenig Sonne";
+      : frei ? "genug Sonne" : "zu wenig Sonne");
 
     const min = this._val(NUM("akku_min"));
     const gesperrt = (this._st(`input_boolean.${P}akkusperre`) || {}).state === "on";
     this.$("b_akku").style.width = `${clamp(0, 100, akku || 0)}%`;
-    this.$("m_min").style.left = `${min}%`;
+    const mg = this.$("m_min");
+    mg.style.left = `${min}%`;
+    mg.setAttribute("aria-valuemin", 0);
+    mg.setAttribute("aria-valuemax", this._grenzen(NUM("akku_min")).max);
+    mg.setAttribute("aria-valuenow", min);
+    mg.setAttribute("aria-valuetext", `${min} %`);
     const t = this.$("t_min");
-    t.textContent = `nicht unter ${min} %`;
-    t.className = min > 60 ? "li" : "";
+    this._txt("t_min", `nicht unter ${min} %`);
+    t.classList.toggle("li", min > 60);
     t.style.left = `${min}%`;
     const lp = (this._st(`input_boolean.${P}ladeprio_bereit`) || {}).state === "on";
     this.$("lp").hidden = !lp;
     this.$("lp_h").hidden = lp;
-    this.$("r_akku").textContent = gesperrt ? `gesperrt bis ${Math.min(100, min + this._val(NUM("akku_hysterese")))} %` : "Akku frei";
+    this._txt("r_akku", gesperrt ? `gesperrt bis ${Math.min(100, min + this._val(NUM("akku_hysterese")))} %` : "Akku frei");
   }
 
   // Gewähltes Bild; fehlt eine Datei, erscheint die gezeichnete Szene

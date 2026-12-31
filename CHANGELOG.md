@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.5.0 – 2026-12-31
+
+- Karte: Zahlenwerte werden mit einem Auswahlrad eingestellt statt mit Plus, Minus
+  und Tastatureingabe
+- Karte: „Einspeisen erst ab“, „Wieder aus unter“ und die Untergrenze des Akkus
+  lassen sich direkt auf den Balken verschieben, mit Rückfrage
+- Karte: Rückfrage vor dem Wechsel der Betriebsart, der Art eines Abschnitts und
+  beim Schalter „Unter der Grenze Sonnenstrom durchleiten“
+- Karte: Seite springt auf iPhone und iPad beim Scrollen nicht mehr nach oben
+- Paket: Zielwert Netzbezug von 0 bis 500 W in Schritten von 10 W (vorher ab -200 W
+  in Schritten von 5 W). Ein gespeicherter Minuswert wird beim Neustart zu 0 W.
+- Blueprint ist bis auf die Versionsnummer unverändert.
+
 ## 2.4.0 – 2026-12-29
 
 - Karte: realistische Bilder zur Auswahl (Einfamilienhaus, Stadtwohnung, Bungalow),

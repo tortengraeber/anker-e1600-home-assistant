@@ -1,6 +1,6 @@
 # ======================================================================
 # Einspeisung Anker E1600 + MI80 + Shelly Pro 3EM - Helfer
-# Version 2.4.0
+# Version 2.5.0
 # https://github.com/tortengraeber/anker-e1600-home-assistant
 #
 # Ablage: /config/packages/anker_einspeisung.yaml
@@ -160,9 +160,9 @@ input_number:
 
   einspeisung_ziel:
     name: "Zielwert Netzbezug"
-    min: -200
+    min: 0
     max: 500
-    step: 5
+    step: 10
     unit_of_measurement: "W"
     mode: box
     icon: mdi:target
@@ -216,9 +216,9 @@ input_number:
 
   einspeisung_ziel_1:
     name: "Abschnitt 1: Zielwert Netzbezug"
-    min: -200
+    min: 0
     max: 500
-    step: 5
+    step: 10
     unit_of_measurement: "W"
     mode: box
     icon: mdi:target
@@ -243,9 +243,9 @@ input_number:
 
   einspeisung_ziel_2:
     name: "Abschnitt 2: Zielwert Netzbezug"
-    min: -200
+    min: 0
     max: 500
-    step: 5
+    step: 10
     unit_of_measurement: "W"
     mode: box
     icon: mdi:target
@@ -270,9 +270,9 @@ input_number:
 
   einspeisung_ziel_3:
     name: "Abschnitt 3: Zielwert Netzbezug"
-    min: -200
+    min: 0
     max: 500
-    step: 5
+    step: 10
     unit_of_measurement: "W"
     mode: box
     icon: mdi:target
@@ -297,9 +297,9 @@ input_number:
 
   einspeisung_ziel_4:
     name: "Abschnitt 4: Zielwert Netzbezug"
-    min: -200
+    min: 0
     max: 500
-    step: 5
+    step: 10
     unit_of_measurement: "W"
     mode: box
     icon: mdi:target

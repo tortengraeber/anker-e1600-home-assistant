@@ -1,6 +1,6 @@
 # Anker E1600 – Einspeisung für Home Assistant
 
-**Version 2.4.0** · [Änderungen](CHANGELOG.md) · [MIT-Lizenz](LICENSE)
+**Version 2.5.0** · [Änderungen](CHANGELOG.md) · [MIT-Lizenz](LICENSE)
 
 Steuert die Einspeisung einer Balkon-PV mit Anker Solarbank E1600,
 Wechselrichter MI80 und Shelly Pro 3EM. Alle Werte stellst du in der Oberfläche
@@ -18,6 +18,10 @@ regulation). Documentation and UI are in German.*
 |---|---|---|
 | ![Einfamilienhaus](docs/bilder/szene-haus.png) | ![Stadtwohnung am Abend](docs/bilder/szene-stadt.png) | ![Bungalow bei Nacht](docs/bilder/szene-bungalow.png) |
 
+| Werte am Rad einstellen | Rückfrage vor dem Umschalten |
+|---|---|
+| ![Auswahlrad für den Zielwert Netzbezug](docs/bilder/karte-rad.png) | ![Rückfrage beim Wechsel der Betriebsart](docs/bilder/karte-rueckfrage.png) |
+
 ![Karte auf einem breiten Bildschirm](docs/bilder/karte-breit.png)
 
 *Bilder mit erfundenen Messwerten. Die Szenen sind 3D-gerendert, keine Fotos.*
@@ -31,6 +35,8 @@ regulation). Documentation and UI are in German.*
 - Akkuschutz mit Untergrenze, auf Wunsch wird Sonnenstrom durchgeleitet
 - Mindestabstände zum Schutz von Anker-Cloud und Akku
 - Karte mit Energiefluss, Tagesleiste, hellem und dunklem Design
+- Werte per Auswahlrad einstellen, Grenzen direkt auf den Balken verschieben
+- Rückfrage gegen versehentliches Umschalten beim Scrollen
 
 ## Inhalt des Pakets
 
@@ -111,7 +117,7 @@ Schalter oder dieselbe Vorgabe ändern.
 1. Im eigenen Profil (unten links auf den Namen) den „Erweiterten Modus“
    einschalten, falls der nächste Menüpunkt fehlt.
 2. Einstellungen > Dashboards > Drei-Punkte-Menü > Ressourcen > Ressource
-   hinzufügen. URL: `/local/einspeisung-card.js?v=2.4.0`, Typ: JavaScript-Modul.
+   hinzufügen. URL: `/local/einspeisung-card.js?v=2.5.0`, Typ: JavaScript-Modul.
 3. Browser oder App neu laden.
 4. Dashboard > Bearbeiten > Karte hinzufügen > „Einspeisung Anker E1600“.
    Dieselben ersten fünf Entitäten wie in Schritt 6 auswählen und speichern.
@@ -151,11 +157,17 @@ Ansicht: Dashboard > Bearbeiten > „+“ neben den Ansichten > Ansichtstyp „P
 - **Haus:** ist berechnet aus Netzleistung plus Einspeisung. Ohne Messung zählt die
   Vorgabe, dann kann der Wert nach Änderungen kurz abweichen.
 - **Betriebsart:** Fest = Fester Wert, Plan = Zeitplan, Auto = Automatik.
+- **Betriebsart wechseln:** Antippen und die Rückfrage bestätigen. Das gilt auch für
+  die Art eines Abschnitts und den Schalter zum Durchleiten.
 - **Plan:** Abschnitt in der Zeitleiste oder über die Uhrzeit antippen und darunter
   ändern. Der senkrechte Strich ist die aktuelle Zeit, der orange Balken der
   Zeitraum, in dem der PV-Mindestwert gilt.
-- **Werte ändern:** Plus und Minus antippen oder gedrückt halten, oder auf die Zahl
-  tippen und den Wert eingeben.
+- **Werte ändern:** Auf den Wert tippen und am Rad drehen: wischen, am Computer
+  Mausrad, Ziehen oder Pfeiltasten. „Fertig“ oder ein Tipp daneben übernimmt,
+  „Abbrechen“ verwirft.
+- **PV-Mindestwert und Akkuschutz:** Die Striche auf den Balken verschieben und die
+  Rückfrage bestätigen. Beim PV-Mindestwert ist der linke „Wieder aus unter“, der
+  rechte „Einspeisen erst ab“.
 - **Weitere Werte:** hinter „Anpassen“ und „Feineinstellung“.
 
 ## Betriebsarten
@@ -191,7 +203,7 @@ Alles ist im Dashboard einstellbar und bleibt nach einem Neustart erhalten.
 | Abschnitt 4 | 22:00, 100 W | |
 | Automatik je Abschnitt | 30 / 100 / 800 W | Zielwert / Minimum / Maximum |
 | **Automatik** | | |
-| Zielwert Netzbezug | 30 W | so viel soll aus dem Netz kommen |
+| Zielwert Netzbezug | 30 W | so viel soll aus dem Netz kommen, 0 bis 500 W |
 | Minimum / Maximum | 100 / 800 W | Grenzen der Einspeisung |
 | Toleranz | 20 W | kleinere Abweichungen ändern nichts |
 | Größte Erhöhung pro Schritt | 100 W | gesenkt wird sofort ganz |

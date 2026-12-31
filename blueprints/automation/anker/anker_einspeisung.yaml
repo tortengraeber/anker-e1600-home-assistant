@@ -4,7 +4,7 @@ blueprint:
     Steuert Leistungsabgabe und Einspeisevorgabe einer Anker Solarbank E1600.
     Alle Werte kommen aus dem Paket "anker_einspeisung.yaml" und werden in der
     Oberfläche eingestellt. Hier nur die Geräte-Entitäten auswählen.
-    Version 2.4.0
+    Version 2.5.0
   domain: automation
   source_url: https://github.com/tortengraeber/anker-e1600-home-assistant/blob/main/blueprints/automation/anker/anker_einspeisung.yaml
   homeassistant:
