@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](README.en.md)
 
-**Version 2.7.0** · [Änderungen](CHANGELOG.md) · [MIT-Lizenz](LICENSE)
+**Version 2.8.0** · [Änderungen](CHANGELOG.md) · [MIT-Lizenz](LICENSE)
 
 Steuert die Einspeisung einer Balkon-PV mit Anker Solarbank E1600,
 Wechselrichter MI80 und, falls vorhanden, Shelly Pro 3EM. Alle Werte stellst du in der Oberfläche
@@ -23,9 +23,9 @@ regulation). Fully available in English, see [README.en.md](README.en.md).*
 |---|---|---|
 | ![Einfamilienhaus](docs/bilder/szene-haus.png) | ![Stadtwohnung am Abend](docs/bilder/szene-stadt.png) | ![Bungalow bei Nacht](docs/bilder/szene-bungalow.png) |
 
-| Werte am Rad einstellen | Rückfrage vor dem Umschalten |
-|---|---|
-| ![Auswahlrad für den Zielwert Netzbezug](docs/bilder/karte-rad.png) | ![Rückfrage beim Wechsel der Betriebsart](docs/bilder/karte-rueckfrage.png) |
+| Werte am Rad einstellen | Rückfrage vor dem Umschalten | Erklärung zu jedem Punkt |
+|---|---|---|
+| ![Auswahlrad für den Zielwert Netzbezug](docs/bilder/karte-rad.png) | ![Rückfrage beim Wechsel der Betriebsart](docs/bilder/karte-rueckfrage.png) | ![Erklärung zum Durchleiten](docs/bilder/karte-info.png) |
 
 ![Karte auf einem breiten Bildschirm](docs/bilder/karte-breit.png)
 
@@ -41,6 +41,7 @@ regulation). Fully available in English, see [README.en.md](README.en.md).*
 - Mindestabstände zum Schutz von Anker-Cloud und Akku
 - Karte mit Energiefluss, Tagesleiste, hellem und dunklem Design
 - Werte per Auswahlrad einstellen, Grenzen direkt auf den Balken verschieben
+- Kurze Erklärung zu jedem Punkt hinter einem i-Symbol
 - Rückfrage gegen versehentliches Umschalten beim Scrollen
 - Alles auf Deutsch und Englisch, die Karte folgt der Sprache von Home Assistant
 
@@ -125,7 +126,7 @@ Schalter oder dieselbe Vorgabe ändern.
 1. Im eigenen Profil (unten links auf den Namen) den „Erweiterten Modus“
    einschalten, falls der nächste Menüpunkt fehlt.
 2. Einstellungen > Dashboards > Drei-Punkte-Menü > Ressourcen > Ressource
-   hinzufügen. URL: `/local/einspeisung-card.js?v=2.7.0`, Typ: JavaScript-Modul.
+   hinzufügen. URL: `/local/einspeisung-card.js?v=2.8.0`, Typ: JavaScript-Modul.
 3. Browser oder App neu laden.
 4. Dashboard > Bearbeiten > Karte hinzufügen > „Einspeisung Anker E1600“.
    Dieselben ersten fünf Entitäten wie in Schritt 6 auswählen und speichern.
@@ -172,6 +173,7 @@ Ansicht: Dashboard > Bearbeiten > „+“ neben den Ansichten > Ansichtstyp „P
 - **Plan:** Abschnitt in der Zeitleiste oder über die Uhrzeit antippen und darunter
   ändern. Der senkrechte Strich ist die aktuelle Zeit, der orange Balken der
   Zeitraum, in dem der PV-Mindestwert gilt.
+- **Erklärungen:** Das kleine i neben einem Punkt zeigt, was er bewirkt.
 - **Werte ändern:** Auf den Wert tippen und am Rad drehen: wischen, am Computer
   Mausrad, Ziehen oder Pfeiltasten. „Fertig“ oder ein Tipp daneben übernimmt,
   „Abbrechen“ verwirft.

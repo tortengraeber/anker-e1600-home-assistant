@@ -2,7 +2,7 @@
 
 [Deutsch](README.md) · **English**
 
-**Version 2.7.0** · [Changes](CHANGELOG.en.md) · [MIT licence](LICENSE)
+**Version 2.8.0** · [Changes](CHANGELOG.en.md) · [MIT licence](LICENSE)
 
 Controls the feed-in of a balcony solar system with an Anker Solarbank E1600, an
 MI80 inverter and, if available, a Shelly Pro 3EM. You set all values in the user interface, if
@@ -19,9 +19,9 @@ you like with a dedicated graphical dashboard card.
 |---|---|---|
 | ![Detached house](docs/bilder/szene-haus.png) | ![City apartment in the evening](docs/bilder/szene-stadt.png) | ![Bungalow at night](docs/bilder/szene-bungalow.png) |
 
-| Setting values with the wheel | Confirmation before switching |
-|---|---|
-| ![Wheel for the target grid import](docs/bilder/en/karte-rad.png) | ![Confirmation when changing the mode](docs/bilder/en/karte-rueckfrage.png) |
+| Setting values with the wheel | Confirmation before switching | Explanation of every item |
+|---|---|---|
+| ![Wheel for the target grid import](docs/bilder/en/karte-rad.png) | ![Confirmation when changing the mode](docs/bilder/en/karte-rueckfrage.png) | ![Explanation of pass-through](docs/bilder/en/karte-info.png) |
 
 ![Card on a wide screen](docs/bilder/en/karte-breit.png)
 
@@ -37,6 +37,7 @@ you like with a dedicated graphical dashboard card.
 - Minimum intervals to protect the Anker cloud and the battery
 - Card with energy flow, day timeline, light and dark theme
 - Set values with a wheel, move limits directly on the bars
+- Short explanation of every item behind an i symbol
 - Confirmation against accidental switching while scrolling
 - Card in German and English, following the language of Home Assistant
 
@@ -125,7 +126,7 @@ same preset.
 1. Turn on “Advanced mode” in your profile (click your name at the bottom left) if
    the next menu item is missing.
 2. Settings > Dashboards > three-dot menu > Resources > Add resource.
-   URL: `/local/einspeisung-card.js?v=2.7.0`, type: JavaScript module.
+   URL: `/local/einspeisung-card.js?v=2.8.0`, type: JavaScript module.
 3. Reload the browser or app.
 4. Dashboard > Edit > Add card > “Anker E1600 feed-in”. Select the same first five
    entities as in step 6 and save.
@@ -172,6 +173,7 @@ then add only this card. On a phone it stays narrow.
 - **Plan:** Tap a section in the timeline or via its time and change it below. The
   vertical line is the current time, the orange bar the period in which the solar
   minimum applies.
+- **Explanations:** The small i next to an item shows what it does.
 - **Changing values:** Tap the value and turn the wheel: swipe, or on a computer use
   the mouse wheel, drag or arrow keys. “Done” or a tap outside applies the value,
   “Cancel” discards it.

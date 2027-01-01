@@ -2,6 +2,11 @@
 
 [English](CHANGELOG.en.md)
 
+## 2.8.0 – 2027-01-01
+
+- Karte: kleines i-Symbol neben jedem Punkt, ein Tipp darauf zeigt eine kurze Erklärung
+- Paket und Blueprint sind bis auf die Versionsnummer unverändert.
+
 ## 2.7.0 – 2026-12-31
 
 - Smartmeter ist optional. Ohne Smartmeter arbeiten Fester Wert, Zeitplan mit festen

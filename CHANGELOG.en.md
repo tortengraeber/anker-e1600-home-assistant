@@ -2,6 +2,11 @@
 
 [Deutsch](CHANGELOG.md)
 
+## 2.8.0 – 2027-01-01
+
+- Card: small i symbol next to every item, a tap shows a short explanation
+- Package and blueprint are unchanged except for the version number.
+
 ## 2.7.0 – 2026-12-31
 
 - The smart meter is optional. Without one, fixed value, schedule with fixed values,
