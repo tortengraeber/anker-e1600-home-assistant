@@ -2,6 +2,11 @@
 
 [Deutsch](CHANGELOG.md)
 
+## 2.8.2 – 2027-01-01
+
+- Card: the status now has the same colour as the large number, the setpoint is grey
+- Package and blueprint are unchanged except for the version number.
+
 ## 2.8.1 – 2027-01-01
 
 - Card: the battery in the image is now orange while it is locked and only red at 10 %

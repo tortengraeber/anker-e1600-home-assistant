@@ -2,6 +2,11 @@
 
 [English](CHANGELOG.en.md)
 
+## 2.8.2 – 2027-01-01
+
+- Karte: Der Status hat jetzt dieselbe Farbe wie die große Zahl, die Vorgabe ist grau
+- Paket und Blueprint sind bis auf die Versionsnummer unverändert.
+
 ## 2.8.1 – 2027-01-01
 
 - Karte: Der Akku im Bild ist jetzt orange, solange er gesperrt ist, und nur noch bei

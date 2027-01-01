@@ -3,10 +3,10 @@
  * Gehört zum Paket "anker_einspeisung.yaml" (Anker E1600 + MI80 + Shelly Pro 3EM)
  * Ablage: /config/www/einspeisung-card.js
  * Bilder: /config/www/einspeisung/*.webp
- * Ressource: /local/einspeisung-card.js?v=2.8.1 (JavaScript-Modul)
+ * Ressource: /local/einspeisung-card.js?v=2.8.2 (JavaScript-Modul)
  * https://github.com/tortengraeber/anker-e1600-home-assistant (MIT)
  */
-const VERSION = "2.8.1";
+const VERSION = "2.8.2";
 const P = "einspeisung_";
 const NUM = (k) => `input_number.${P}${k}`;
 const TIME = (k) => `input_datetime.${P}${k}`;
@@ -347,8 +347,8 @@ button{cursor:pointer;background:none;border:0;padding:0;touch-action:manipulati
 .kopf{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .gross{font-size:46px;line-height:1;font-weight:500;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .gross small{font-size:22px;font-weight:400;margin-left:4px;letter-spacing:0}
-.grund{font-size:15px;line-height:1.35;color:var(--leise);flex:1;min-width:150px}
-.soll{color:var(--txt)}
+.grund{font-size:15px;line-height:1.35;color:var(--txt);flex:1;min-width:150px}
+.soll{color:var(--leise)}
 .werte{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:18px 0 0}
 .wert{padding:0 0 0 10px;border-left:3px solid var(--c)}
 .wert b{display:block;font-size:17px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
