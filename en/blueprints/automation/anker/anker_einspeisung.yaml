@@ -4,7 +4,7 @@ blueprint:
     Controls power export and load preset of an Anker Solarbank E1600.
     All values come from the package "anker_einspeisung.yaml" and are set in the
     user interface. Only select the device entities here.
-    Version 2.8.0
+    Version 2.8.1
   domain: automation
   source_url: https://github.com/tortengraeber/anker-e1600-home-assistant/blob/main/en/blueprints/automation/anker/anker_einspeisung.yaml
   homeassistant:

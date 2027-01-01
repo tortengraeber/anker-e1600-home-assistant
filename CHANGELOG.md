@@ -2,6 +2,12 @@
 
 [English](CHANGELOG.en.md)
 
+## 2.8.1 – 2027-01-01
+
+- Karte: Der Akku im Bild ist jetzt orange, solange er gesperrt ist, und nur noch bei
+  10 % oder weniger rot
+- Paket und Blueprint sind bis auf die Versionsnummer unverändert.
+
 ## 2.8.0 – 2027-01-01
 
 - Karte: kleines i-Symbol neben jedem Punkt, ein Tipp darauf zeigt eine kurze Erklärung

@@ -2,7 +2,7 @@
 
 [Deutsch](README.md) · **English**
 
-**Version 2.8.0** · [Changes](CHANGELOG.en.md) · [MIT licence](LICENSE)
+**Version 2.8.1** · [Changes](CHANGELOG.en.md) · [MIT licence](LICENSE)
 
 Controls the feed-in of a balcony solar system with an Anker Solarbank E1600, an
 MI80 inverter and, if available, a Shelly Pro 3EM. You set all values in the user interface, if
@@ -126,7 +126,7 @@ same preset.
 1. Turn on “Advanced mode” in your profile (click your name at the bottom left) if
    the next menu item is missing.
 2. Settings > Dashboards > three-dot menu > Resources > Add resource.
-   URL: `/local/einspeisung-card.js?v=2.8.0`, type: JavaScript module.
+   URL: `/local/einspeisung-card.js?v=2.8.1`, type: JavaScript module.
 3. Reload the browser or app.
 4. Dashboard > Edit > Add card > “Anker E1600 feed-in”. Select the same first five
    entities as in step 6 and save.

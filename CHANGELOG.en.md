@@ -2,6 +2,12 @@
 
 [Deutsch](CHANGELOG.md)
 
+## 2.8.1 – 2027-01-01
+
+- Card: the battery in the image is now orange while it is locked and only red at 10 %
+  or less
+- Package and blueprint are unchanged except for the version number.
+
 ## 2.8.0 – 2027-01-01
 
 - Card: small i symbol next to every item, a tap shows a short explanation
